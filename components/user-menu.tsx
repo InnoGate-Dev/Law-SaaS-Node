@@ -40,11 +40,12 @@ export function UserMenu({ showName = false }: UserMenuProps) {
       <div className="flex items-center gap-2">
         <Link
           href="/pricing"
-          className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground mr-1"
         >
           Pricing
         </Link>
-        <Button asChild className="rounded-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold h-8 px-4 text-xs">
+        <ThemeToggle />
+        <Button asChild className="rounded-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold h-8 px-4 text-xs ml-1">
           <Link href="/sign-up">Sign Up</Link>
         </Button>
       </div>

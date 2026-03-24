@@ -1,6 +1,6 @@
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, Scale, BookOpen, Shield, Gavel } from 'lucide-react';
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Scale, BookOpen, Shield, Gavel } from "lucide-react";
 
 export default function HomePage() {
   return (
@@ -19,8 +19,9 @@ export default function HomePage() {
             </span>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            LexLK is your intelligent guide to Sri Lankan statutes, case law, and legal procedures.
-            Get clear, accurate legal information in seconds.
+            LexLK is your intelligent guide to Sri Lankan statutes, case law,
+            and legal procedures. Get clear, accurate legal information in
+            seconds.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/chat">
@@ -55,18 +56,18 @@ export default function HomePage() {
             {[
               {
                 icon: <BookOpen className="size-6 text-amber-500" />,
-                title: 'Sri Lankan Statutes',
-                desc: 'Covers the full body of Sri Lankan legislation including civil, criminal, commercial, and personal laws.',
+                title: "Sri Lankan Statutes",
+                desc: "Covers the full body of Sri Lankan legislation including civil, criminal, commercial, and personal laws.",
               },
               {
                 icon: <Gavel className="size-6 text-amber-500" />,
-                title: 'Case Law & Precedents',
-                desc: 'Access insights from landmark Supreme Court and Court of Appeal judgments to understand how the law is applied.',
+                title: "Case Law & Precedents",
+                desc: "Access insights from landmark Supreme Court and Court of Appeal judgments to understand how the law is applied.",
               },
               {
                 icon: <Shield className="size-6 text-amber-500" />,
-                title: 'Rights & Procedures',
-                desc: 'Understand your fundamental rights, legal procedures, and how to navigate the Sri Lankan justice system.',
+                title: "Rights & Procedures",
+                desc: "Understand your fundamental rights, legal procedures, and how to navigate the Sri Lankan justice system.",
               },
             ].map(({ icon, title, desc }) => (
               <div
@@ -76,8 +77,12 @@ export default function HomePage() {
                 <div className="size-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4 group-hover:bg-amber-500/20 transition-all">
                   {icon}
                 </div>
-                <h3 className="text-base font-semibold text-foreground mb-2">{title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
+                <h3 className="text-base font-semibold text-foreground mb-2">
+                  {title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {desc}
+                </p>
               </div>
             ))}
           </div>
@@ -91,7 +96,8 @@ export default function HomePage() {
             Ready to get legal clarity?
           </h2>
           <p className="text-muted-foreground mb-8 text-base">
-            Start a conversation with LexLK and get answers grounded in Sri Lankan law.
+            Start a conversation with LexLK and get answers grounded in Sri
+            Lankan law.
           </p>
           <Link href="/chat">
             <Button
@@ -103,7 +109,8 @@ export default function HomePage() {
             </Button>
           </Link>
           <p className="mt-4 text-xs text-muted-foreground">
-            LexLK provides legal information, not legal advice. Always consult a qualified lawyer.
+            LexLK provides legal information, not legal advice. Always consult a
+            qualified lawyer.
           </p>
         </div>
       </section>

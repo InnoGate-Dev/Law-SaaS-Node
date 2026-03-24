@@ -1,7 +1,8 @@
-import { checkoutAction } from '@/lib/payments/actions';
-import { Check } from 'lucide-react';
-import { getStripePrices, getStripeProducts } from '@/lib/payments/stripe';
-import { SubmitButton } from './submit-button';
+import { checkoutAction } from "@/lib/payments/actions";
+import { Check } from "lucide-react";
+import { getStripePrices, getStripeProducts } from "@/lib/payments/stripe";
+import { SubmitButton } from "./submit-button";
+import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 
 // Prices are fresh for one hour max
 export const revalidate = 3600;
@@ -12,80 +13,78 @@ export default async function PricingPage() {
     getStripeProducts(),
   ]);
 
-  const basePlan = products.find((product) => product.name === 'Base');
-  const plusPlan = products.find((product) => product.name === 'Pro-individual');
-  const proPlan_team = products.find((product) => product.name === 'Pro-team'); 
-  const proPlan_enterprise = products.find((product) => product.name === 'Pro-enterprise');
+  const basePlan = products.find(
+    (product) => product.name === "Base" || product.name === "Basic",
+  );
+  const plusPlan = products.find(
+    (product) =>
+      product.name === "Pro-individual" || product.name === "Pro Individual",
+  );
+  const proPlan_team = products.find(
+    (product) => product.name === "Pro-team" || product.name === "Pro Team",
+  );
 
   const basePrice = prices.find((price) => price.productId === basePlan?.id);
   const plusPrice = prices.find((price) => price.productId === plusPlan?.id);
-  const proPlan_teamPrice = prices.find((price) => price.productId === proPlan_team?.id);
-  const proPlan_enterprisePrice = prices.find((price) => price.productId === proPlan_enterprise?.id);
+  const proPlan_teamPrice = prices.find(
+    (price) => price.productId === proPlan_team?.id,
+  );
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <AnimatedGridPattern />
       <div className="text-center max-w-3xl mx-auto mb-16">
         <h1 className="text-4xl font-bold text-foreground mb-4">
           Simple, Transparent Pricing for Legal Professionals
         </h1>
         <p className="text-lg text-muted-foreground">
-          Choose the right plan to access Sri Lankan statutes, precedents, and AI-powered legal analysis.
+          Choose the right plan to access Sri Lankan statutes, precedents, and
+          AI-powered legal analysis.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <PricingCard
-          name={basePlan?.name || 'Base'}
-          price={basePrice?.unitAmount || 800}
-          interval={basePrice?.interval || 'month'}
-          trialDays={basePrice?.trialPeriodDays || 7}
+          name={basePlan?.name || "Basic"}
+          // Free plan: default to 0 if stripe price not found
+          price={basePrice?.unitAmount ?? 0}
+          interval={basePrice?.interval || "month"}
+          trialDays={basePrice?.trialPeriodDays || 0}
           features={[
-            'Basic Statutes Search',
-            'Standard AI Model',
-            'Email Support',
+            "Statutes Search",
+            "Standard AI Model (limited)",
+            "Community Support",
           ]}
           priceId={basePrice?.id}
         />
         <PricingCard
-          name={plusPlan?.name || 'Pro-individual'}
-          price={plusPrice?.unitAmount || 1900}
-          interval={plusPrice?.interval || 'month'}
-          trialDays={plusPrice?.trialPeriodDays || 7}
+          name={plusPlan?.name || "Pro-individual"}
+          // Pro individual: $3/month -> 300 cents fallback
+          price={plusPrice?.unitAmount ?? 300}
+          interval={plusPrice?.interval || "month"}
+          trialDays={plusPrice?.trialPeriodDays ?? 7}
           features={[
-            'Everything in Base, plus:',
-            'Case Law Analysis',
-            'Advanced AI Model',
-            'Priority Support',
+            "Everything in Basic, plus:",
+            "Case Law Analysis",
+            "Advanced AI Model",
+            "Priority Email Support",
           ]}
           priceId={plusPrice?.id}
           isPopular={true}
         />
         <PricingCard
-          name={proPlan_team?.name || 'Pro-team'}
-          price={proPlan_teamPrice?.unitAmount || 4900}
-          interval={proPlan_teamPrice?.interval || 'month'}
-          trialDays={proPlan_teamPrice?.trialPeriodDays || 7}
+          name={proPlan_team?.name || "Pro-team"}
+          // Pro team: default to 5 members at $3 each -> $15/month (1500 cents) fallback
+          price={proPlan_teamPrice?.unitAmount ?? 1500}
+          interval={proPlan_teamPrice?.interval || "month"}
+          trialDays={proPlan_teamPrice?.trialPeriodDays ?? 7}
           features={[
-            'Everything in Pro-individual, plus:',
-            'Shared Workspaces',
-            'Team Collaboration',
-            'Admin Dashboard',
+            "Everything in Pro-individual, plus:",
+            "Shared Workspaces for up to 5 members",
+            "Team Collaboration & Admin Dashboard",
+            "Team Management & Billing",
           ]}
           priceId={proPlan_teamPrice?.id}
-        />
-        <PricingCard
-          name={proPlan_enterprise?.name || 'Pro-enterprise'}
-          price={proPlan_enterprisePrice?.unitAmount || 19900}
-          interval={proPlan_enterprisePrice?.interval || 'month'}
-          trialDays={proPlan_enterprisePrice?.trialPeriodDays || 7}
-          features={[
-            'Custom Integrations',
-            'Dedicated Account Manager',
-            'Custom AI Fine-Tuning',
-            'SLA',
-          ]}
-          priceId={proPlan_enterprisePrice?.id}
-          isCustom={true}
         />
       </div>
     </main>
@@ -114,7 +113,9 @@ function PricingCard({
   return (
     <div
       className={`relative flex flex-col p-6 bg-card rounded-2xl shadow-sm border ${
-        isPopular ? 'border-amber-500 shadow-md scale-105 z-10' : 'border-border mt-0 lg:mt-4'
+        isPopular
+          ? "border-amber-500 shadow-md scale-105 z-10"
+          : "border-border mt-0 lg:mt-4"
       } transition-transform`}
     >
       {isPopular && (
@@ -128,7 +129,7 @@ function PricingCard({
       <div className="mb-6">
         <h2 className="text-xl font-bold text-foreground mb-2">{name}</h2>
         <p className="text-sm text-muted-foreground h-5">
-          {trialDays > 0 ? `with ${trialDays} day free trial` : ''}
+          {trialDays > 0 ? `with ${trialDays} day free trial` : ""}
         </p>
       </div>
 

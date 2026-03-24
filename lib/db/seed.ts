@@ -6,14 +6,28 @@ import { hashPassword } from '@/lib/auth/session';
 async function createStripeProducts() {
   console.log('Creating Stripe products and prices...');
 
-  const baseProduct = await stripe.products.create({
-    name: 'Base',
-    description: 'Base subscription plan',
+  const basicProduct = await stripe.products.create({
+    name: 'Basic',
+    description: 'Basic subscription plan',
   });
 
   await stripe.prices.create({
-    product: baseProduct.id,
-    unit_amount: 800, // $8 in cents
+    product: basicProduct.id,
+    unit_amount: 0, // Free
+    currency: 'usd',
+    recurring: {
+      interval: 'month',
+    },
+  });
+
+  const plusProduct = await stripe.products.create({
+    name: 'Pro-individual',
+    description: 'Pro-individual subscription plan',
+  });
+
+  await stripe.prices.create({
+    product: plusProduct.id,
+    unit_amount: 300, // $3 in cents
     currency: 'usd',
     recurring: {
       interval: 'month',
@@ -21,14 +35,14 @@ async function createStripeProducts() {
     },
   });
 
-  const plusProduct = await stripe.products.create({
-    name: 'Plus',
-    description: 'Plus subscription plan',
+  const teamProduct = await stripe.products.create({
+    name: 'Pro-team',
+    description: 'Pro-team subscription plan',
   });
 
   await stripe.prices.create({
-    product: plusProduct.id,
-    unit_amount: 1200, // $12 in cents
+    product: teamProduct.id,
+    unit_amount: 1000, // $10 in cents
     currency: 'usd',
     recurring: {
       interval: 'month',

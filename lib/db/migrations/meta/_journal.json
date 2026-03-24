@@ -15,6 +15,13 @@
       "when": 1774318168220,
       "tag": "0001_nasty_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774364253124,
+      "tag": "0002_unusual_betty_ross",
+      "breakpoints": true
     }
   ]
 }

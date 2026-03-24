@@ -1,0 +1,2 @@
+CREATE TYPE "public"."subcription_type" AS ENUM('free', 'pro-individual', 'pro-team');--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "subscription_type" "subcription_type" DEFAULT 'free' NOT NULL;

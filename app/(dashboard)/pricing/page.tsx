@@ -26,7 +26,7 @@ export default async function PricingPage() {
 
   const basePrice = prices.find((price) => price.productId === basePlan?.id);
   const plusPrice = prices.find((price) => price.productId === plusPlan?.id);
-  const proPlan_teamPrice = prices.find(
+  const proTeamPrice = prices.find(
     (price) => price.productId === proPlan_team?.id,
   );
 
@@ -53,7 +53,6 @@ export default async function PricingPage() {
           features={[
             "Statutes Search",
             "Standard AI Model (limited)",
-            "Community Support",
           ]}
           priceId={basePrice?.id}
         />
@@ -65,8 +64,7 @@ export default async function PricingPage() {
           trialDays={plusPrice?.trialPeriodDays ?? 7}
           features={[
             "Everything in Basic, plus:",
-            "Case Law Analysis",
-            "Advanced AI Model",
+            "Advanced AI Model with reasoning",
             "Priority Email Support",
           ]}
           priceId={plusPrice?.id}
@@ -74,17 +72,17 @@ export default async function PricingPage() {
         />
         <PricingCard
           name={proPlan_team?.name || "Pro-team"}
-          // Pro team: default to 5 members at $3 each -> $15/month (1500 cents) fallback
-          price={proPlan_teamPrice?.unitAmount ?? 1500}
-          interval={proPlan_teamPrice?.interval || "month"}
-          trialDays={proPlan_teamPrice?.trialPeriodDays ?? 7}
+          // Pro team: $10/month -> 1000 cents fallback
+          price={proTeamPrice?.unitAmount ?? 1000}
+          interval={proTeamPrice?.interval || "month"}
+          trialDays={proTeamPrice?.trialPeriodDays ?? 7}
           features={[
             "Everything in Pro-individual, plus:",
-            "Shared Workspaces for up to 5 members",
-            "Team Collaboration & Admin Dashboard",
+            "Up to 10 Team Members",
             "Team Management & Billing",
+            "Admin Controls",
           ]}
-          priceId={proPlan_teamPrice?.id}
+          priceId={proTeamPrice?.id}
         />
       </div>
     </main>

@@ -8,7 +8,7 @@ import { MessageBubble, Message } from '@/components/chat/message-bubble';
 import { ChatInput } from '@/components/chat/chat-input';
 import { ThemeToggle } from '@/components/theme-toggle';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+// Removed API_URL since we will use Next.js /api/chat directly
 
 type ConversationData = {
   meta: Conversation;
@@ -26,6 +26,50 @@ export default function ChatPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const activeConv = conversations.find((c) => c.meta.id === activeId) ?? null;
+
+  // Load conversations on mount
+  useEffect(() => {
+    async function loadConversations() {
+      try {
+        const res = await fetch('/api/chat/conversations');
+        if (res.ok) {
+          const data = await res.json();
+          const formatted = data.conversations.map((c: any) => ({
+            meta: { id: c.id, title: c.title, createdAt: new Date(c.createdAt), preview: '' },
+            messages: [] // lazily loaded below
+          }));
+          setConversations(formatted);
+        }
+      } catch (err) {
+        console.error("Failed to load conversations:", err);
+      }
+    }
+    loadConversations();
+  }, []);
+
+  // Lazy load messages for the active conversation
+  useEffect(() => {
+    async function loadMessages() {
+      if (!activeId) return;
+      const conv = conversations.find((c) => c.meta.id === activeId);
+      if (conv && conv.messages.length === 0 && conv.meta.title !== 'New Conversation') {
+        try {
+          const res = await fetch(`/api/chat/conversations?conversationId=${activeId}`);
+          if (res.ok) {
+            const data = await res.json();
+            const formatted = data.messages.map((m: any) => ({
+              id: m.id || uuidv4(),
+              role: m.role,
+              content: m.content,
+              timestamp: new Date(m.createdAt || Date.now())
+            }));
+            updateConversation(activeId, (c) => ({ ...c, messages: formatted }));
+          }
+        } catch (err) {}
+      }
+    }
+    loadMessages();
+  }, [activeId]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -67,8 +111,10 @@ export default function ChatPage() {
     if (!query || isStreaming) return;
 
     let convId = activeId;
+    let isNew = false;
     if (!convId) {
       convId = createNewConversation();
+      isNew = true;
     }
 
     const userMsg: Message = {
@@ -110,14 +156,24 @@ export default function ChatPage() {
     abortRef.current = controller;
 
     try {
-      const response = await fetch(`${API_URL}/qa`, {
+      const response = await fetch(`/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ message: query, conversationId: isNew ? undefined : convId }),
         signal: controller.signal,
       });
 
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const serverConvId = response.headers.get('x-conversation-id');
+      if (isNew && serverConvId && serverConvId !== convId) {
+        // Server assigned a real DB UUID, update locally to track updates properly
+        setConversations((prev) =>
+          prev.map((c) => (c.meta.id === convId ? { ...c, meta: { ...c.meta, id: serverConvId } } : c))
+        );
+        setActiveId(serverConvId);
+        convId = serverConvId; 
+      }
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
@@ -135,30 +191,34 @@ export default function ChatPage() {
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
-            const data = line.slice(6).trim();
-            if (data === '[DONE]') break;
+            const dataStr = line.slice(6).trim();
+            if (dataStr === '[DONE]') break;
+            if (!dataStr) continue;
             try {
-              const parsed = JSON.parse(data);
-              const token: string =
-                parsed.token ?? parsed.text ?? parsed.content ?? data;
-              updateConversation(convId!, (c) => ({
-                ...c,
-                messages: c.messages.map((m) =>
-                  m.id === assistantId
-                    ? { ...m, content: m.content + token }
-                    : m
-                ),
-              }));
+              const parsed = JSON.parse(dataStr);
+              if (parsed.type === 'token' && parsed.content) {
+                updateConversation(convId!, (c) => ({
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === assistantId
+                      ? { ...m, content: m.content + parsed.content }
+                      : m
+                  ),
+                }));
+              } else if (parsed.type === 'error') {
+                updateConversation(convId!, (c) => ({
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === assistantId
+                      ? { ...m, content: m.content + '\n⚠️ ' + (parsed.message || 'Error occurred.') }
+                      : m
+                  ),
+                }));
+              } else if (parsed.type === 'done' || parsed.type === 'stopped') {
+                break;
+              }
             } catch {
-              // raw text token
-              updateConversation(convId!, (c) => ({
-                ...c,
-                messages: c.messages.map((m) =>
-                  m.id === assistantId
-                    ? { ...m, content: m.content + data }
-                    : m
-                ),
-              }));
+              // Ignore invalid JSON tokens
             }
           }
         }

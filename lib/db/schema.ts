@@ -19,6 +19,12 @@ export const messageRoleEnum = pgEnum("message_role", [
   "tool",
 ]);
 
+export const subcriptiontype = pgEnum("subcription_type", [
+  "free",
+  "pro-individual",
+  "pro-team",
+]);
+
 // ----------------------------------------------------------
 // CONVERSATIONS
 // One row per chat session, owned by a user
@@ -77,6 +83,7 @@ export const users = pgTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: varchar("role", { length: 20 }).notNull().default("member"),
+  subscriptionType: subcriptiontype("subscription_type").notNull().default("free"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   deletedAt: timestamp("deleted_at"),

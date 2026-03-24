@@ -3,8 +3,10 @@ import { redirect } from 'next/navigation';
 import { Team } from '@/lib/db/schema';
 import {
   getTeamByStripeCustomerId,
+  getTeamMembers,
   getUser,
-  updateTeamSubscription
+  updateTeamSubscription,
+  updateUserSubscription
 } from '@/lib/db/queries';
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -130,12 +132,32 @@ export async function handleSubscriptionChange(
 
   if (status === 'active' || status === 'trialing') {
     const plan = subscription.items.data[0]?.plan;
+    const productId = plan?.product as string;
+    const product = await stripe.products.retrieve(productId);
+    const planName = product.name;
+
     await updateTeamSubscription(team.id, {
       stripeSubscriptionId: subscriptionId,
-      stripeProductId: plan?.product as string,
-      planName: (plan?.product as Stripe.Product).name,
+      stripeProductId: productId,
+      planName: planName,
       subscriptionStatus: status
     });
+
+    // Map Stripe product name to database subscription type
+    let subscriptionType: 'free' | 'pro-individual' | 'pro-team' = 'free';
+    if (planName === 'Pro-individual') {
+      subscriptionType = 'pro-individual';
+    } else if (planName === 'Pro-team') {
+      subscriptionType = 'pro-team';
+    }
+
+    // Update all team members
+    const members = await getTeamMembers(team.id);
+    await Promise.all(
+      members.map((member) =>
+        updateUserSubscription(member.userId, subscriptionType)
+      )
+    );
   } else if (status === 'canceled' || status === 'unpaid') {
     await updateTeamSubscription(team.id, {
       stripeSubscriptionId: null,
@@ -143,6 +165,12 @@ export async function handleSubscriptionChange(
       planName: null,
       subscriptionStatus: status
     });
+
+    // Reset all team members to free
+    const members = await getTeamMembers(team.id);
+    await Promise.all(
+      members.map((member) => updateUserSubscription(member.userId, 'free'))
+    );
   }
 }
 

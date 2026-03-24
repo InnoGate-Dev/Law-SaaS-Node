@@ -23,39 +23,51 @@ type AccountFormProps = {
   state: ActionState;
   nameValue?: string;
   emailValue?: string;
+  subscriptionValue?: string;
 };
 
 function AccountForm({
   state,
   nameValue = '',
-  emailValue = ''
+  emailValue = '',
+  subscriptionValue = 'free'
 }: AccountFormProps) {
   return (
     <>
-      <div>
-        <Label htmlFor="name" className="mb-2">
-          Name
-        </Label>
-        <Input
-          id="name"
-          name="name"
-          placeholder="Enter your name"
-          defaultValue={state.name || nameValue}
-          required
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="name" className="mb-2">
+            Name
+          </Label>
+          <Input
+            id="name"
+            name="name"
+            placeholder="Enter your name"
+            defaultValue={state.name || nameValue}
+            required
+          />
+        </div>
+        <div>
+          <Label htmlFor="email" className="mb-2">
+            Email
+          </Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            defaultValue={emailValue}
+            required
+          />
+        </div>
       </div>
       <div>
-        <Label htmlFor="email" className="mb-2">
-          Email
-        </Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          placeholder="Enter your email"
-          defaultValue={emailValue}
-          required
-        />
+        <Label className="mb-2">Subscription Plan</Label>
+        <div className="mt-1">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider">
+            {subscriptionValue}
+          </span>
+        </div>
       </div>
     </>
   );
@@ -68,6 +80,7 @@ function AccountFormWithData({ state }: { state: ActionState }) {
       state={state}
       nameValue={user?.name ?? ''}
       emailValue={user?.email ?? ''}
+      subscriptionValue={user?.subscriptionType ?? 'free'}
     />
   );
 }

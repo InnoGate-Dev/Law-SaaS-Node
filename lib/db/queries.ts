@@ -64,6 +64,28 @@ export async function updateTeamSubscription(
     .where(eq(teams.id, teamId));
 }
 
+export async function updateUserSubscription(
+  userId: number,
+  subscriptionType: 'free' | 'pro-individual' | 'pro-team'
+) {
+  await db
+    .update(users)
+    .set({
+      subscriptionType,
+      updatedAt: new Date()
+    })
+    .where(eq(users.id, userId));
+}
+
+export async function getTeamMembers(teamId: number) {
+  return await db
+    .select({
+      userId: teamMembers.userId
+    })
+    .from(teamMembers)
+    .where(eq(teamMembers.teamId, teamId));
+}
+
 export async function getUserWithTeam(userId: number) {
   const result = await db
     .select({

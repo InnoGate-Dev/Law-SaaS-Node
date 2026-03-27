@@ -33,7 +33,7 @@ export default function HomePage() {
                 <ArrowRight className="size-5" />
               </Button>
             </Link>
-            <Link href="/pricing">
+            {/*<Link href="/pricing">
               <Button
                 size="lg"
                 variant="outline"
@@ -41,7 +41,7 @@ export default function HomePage() {
               >
                 View Pricing
               </Button>
-            </Link>
+            </Link>*/}
           </div>
         </div>
       </section>

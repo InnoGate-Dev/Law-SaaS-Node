@@ -123,7 +123,7 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
             </div>
           </div>
 
-          <div className="mt-6 bg-white">
+          <div className="mt-6">
             <Link
               href={`${mode === "signin" ? "/sign-up" : "/sign-in"}${
                 redirect ? `?redirect=${redirect}` : ""

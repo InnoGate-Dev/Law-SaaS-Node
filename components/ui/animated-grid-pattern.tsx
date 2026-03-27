@@ -22,6 +22,7 @@ export interface AnimatedGridPatternProps extends ComponentPropsWithoutRef<"svg"
   maxOpacity?: number;
   duration?: number;
   repeatDelay?: number;
+  id?: string;
 }
 
 type Square = {
@@ -41,9 +42,11 @@ export function AnimatedGridPattern({
   maxOpacity = 0.04,
   duration = 4,
   repeatDelay = 0.5,
+  id: customId,
   ...props
 }: AnimatedGridPatternProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = customId || generatedId;
   const containerRef = useRef<SVGSVGElement | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [squares, setSquares] = useState<Array<Square>>([]);

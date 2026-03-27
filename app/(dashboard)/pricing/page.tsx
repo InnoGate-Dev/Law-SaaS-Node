@@ -1,16 +1,18 @@
-import { checkoutAction } from "@/lib/payments/actions";
+import { checkoutAction, customerPortalAction } from "@/lib/payments/actions";
 import { Check } from "lucide-react";
 import { getStripePrices, getStripeProducts } from "@/lib/payments/stripe";
 import { SubmitButton } from "./submit-button";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
+import { getTeamForUser } from "@/lib/db/queries";
 
 // Prices are fresh for one hour max
 export const revalidate = 3600;
 
 export default async function PricingPage() {
-  const [prices, products] = await Promise.all([
+  const [prices, products, team] = await Promise.all([
     getStripePrices(),
     getStripeProducts(),
+    getTeamForUser(),
   ]);
 
   const basePlan = products.find(
@@ -32,7 +34,7 @@ export default async function PricingPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <AnimatedGridPattern />
+      <AnimatedGridPattern id="pricing-grid-pattern" />
       <div className="text-center max-w-3xl mx-auto mb-16">
         <h1 className="text-4xl font-bold text-foreground mb-4">
           Simple, Transparent Pricing for Legal Professionals
@@ -46,19 +48,15 @@ export default async function PricingPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <PricingCard
           name={basePlan?.name || "Basic"}
-          // Free plan: default to 0 if stripe price not found
-          price={basePrice?.unitAmount ?? 0}
+          price={0}
           interval={basePrice?.interval || "month"}
-          trialDays={basePrice?.trialPeriodDays || 0}
-          features={[
-            "Statutes Search",
-            "Standard AI Model (limited)",
-          ]}
-          priceId={basePrice?.id}
+          trialDays={0}
+          features={["Statutes Search", "Standard AI Model (limited)"]}
+          priceId={undefined}
+          isCurrentPlan={!!team && (team.planName === basePlan?.name || !team.planName)}
         />
         <PricingCard
           name={plusPlan?.name || "Pro-individual"}
-          // Pro individual: $3/month -> 300 cents fallback
           price={plusPrice?.unitAmount ?? 300}
           interval={plusPrice?.interval || "month"}
           trialDays={plusPrice?.trialPeriodDays ?? 7}
@@ -69,20 +67,21 @@ export default async function PricingPage() {
           ]}
           priceId={plusPrice?.id}
           isPopular={true}
+          isCurrentPlan={!!team && !!plusPlan?.name && team.planName === plusPlan.name}
         />
         <PricingCard
           name={proPlan_team?.name || "Pro-team"}
-          // Pro team: $10/month -> 1000 cents fallback
           price={proTeamPrice?.unitAmount ?? 1000}
           interval={proTeamPrice?.interval || "month"}
           trialDays={proTeamPrice?.trialPeriodDays ?? 7}
           features={[
             "Everything in Pro-individual, plus:",
-            "Up to 10 Team Members",
+            "Up to 5 Team Members",
             "Team Management & Billing",
             "Admin Controls",
           ]}
           priceId={proTeamPrice?.id}
+          isCurrentPlan={!!team && !!proPlan_team?.name && team.planName === proPlan_team.name}
         />
       </div>
     </main>
@@ -98,6 +97,7 @@ function PricingCard({
   priceId,
   isPopular = false,
   isCustom = false,
+  isCurrentPlan = false,
 }: {
   name: string;
   price: number;
@@ -107,6 +107,7 @@ function PricingCard({
   priceId?: string;
   isPopular?: boolean;
   isCustom?: boolean;
+  isCurrentPlan?: boolean;
 }) {
   return (
     <div
@@ -127,7 +128,9 @@ function PricingCard({
       <div className="mb-6">
         <h2 className="text-xl font-bold text-foreground mb-2">{name}</h2>
         <p className="text-sm text-muted-foreground h-5">
-          {trialDays > 0 ? `with ${trialDays} day free trial` : ""}
+          {trialDays > 0 && !isCurrentPlan
+            ? `with ${trialDays} day free trial`
+            : ""}
         </p>
       </div>
 
@@ -150,26 +153,28 @@ function PricingCard({
       </ul>
 
       <div className="mt-auto">
-        <form action={checkoutAction}>
-          <input type="hidden" name="priceId" value={priceId} />
-          {isPopular ? (
-            <SubmitButton />
-          ) : isCustom ? (
+        {isCurrentPlan ? (
+          <button
+            disabled
+            className="w-full inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors border border-border bg-muted text-muted-foreground h-10 px-4 py-2"
+          >
+            Current Plan
+          </button>
+        ) : (
+          <form action={priceId ? checkoutAction : customerPortalAction}>
+            <input type="hidden" name="priceId" value={priceId || ""} />
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors border border-border bg-background hover:bg-muted hover:text-foreground h-10 px-4 py-2"
+              className={`w-full inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors border ${
+                isPopular
+                  ? "bg-amber-500 text-slate-900 hover:bg-amber-600 border-transparent"
+                  : "border-border bg-background hover:bg-muted hover:text-foreground"
+              } h-10 px-4 py-2`}
             >
-              Contact Sales
+              {priceId ? (isPopular ? "Upgrade to Pro" : "Get Started") : "Manage Subscription"}
             </button>
-          ) : (
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors border border-border bg-background hover:bg-muted hover:text-foreground h-10 px-4 py-2"
-            >
-              Get Started
-            </button>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );

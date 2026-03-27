@@ -20,66 +20,66 @@ interface Faq1Props {
 }
 
 const Faq1 = ({
-  heading = "Frequently asked questions",
+  heading = "Frequently Asked Questions",
   items = [
     {
       id: "faq-1",
-      question: "What is a FAQ?",
+      question: "What is LexLK and how does it work?",
       answer:
-        "A FAQ is a list of frequently asked questions and answers on a particular topic.",
+        "LexLK is an AI-powered legal assistant trained specifically on Sri Lankan law — including Acts of Parliament, regulations, gazettes, and court judgments. You simply type your question in plain English or Sinhala, and LexLK searches its legal knowledge base to provide a clear, cited answer.",
     },
     {
       id: "faq-2",
-      question: "What is the purpose of a FAQ?",
+      question: "Is LexLK a replacement for a lawyer?",
       answer:
-        "The purpose of a FAQ is to provide answers to common questions and help users find the information they need quickly and easily.",
+        "No. LexLK provides legal information, not legal advice. It can help you understand what the law says, identify relevant Acts, and guide you on general procedures. For specific legal matters — such as court proceedings, contracts, or disputes — you should always consult a qualified Sri Lankan attorney.",
     },
     {
       id: "faq-3",
-      question: "How do I create a FAQ?",
+      question: "Which areas of Sri Lankan law does LexLK cover?",
       answer:
-        "To create a FAQ, you need to compile a list of common questions and answers on a particular topic and organize them in a clear and easy-to-navigate format.",
+        "LexLK covers a broad range of Sri Lankan legal areas including Constitutional Law, Family Law (Marriage Registration Ordinance, Divorce, Adoption), Property Law (Land Registration, Deeds), Criminal Law (Penal Code), Labour Law (Termination of Employment, EPF/ETF), Company Law (Companies Act No. 07 of 2007), Consumer Protection, and Administrative/Public Law.",
     },
     {
       id: "faq-4",
-      question: "What are the benefits of a FAQ?",
+      question: "Can LexLK answer questions in Sinhala?",
       answer:
-        "The benefits of a FAQ include providing quick and easy access to information, reducing the number of support requests, and improving the overall user experience.",
+        "Yes. LexLK supports both English and Sinhala. You can ask your question in either language and receive a clear response. This makes legal information accessible to a much wider audience across Sri Lanka.",
     },
     {
       id: "faq-5",
-      question: "How should I organize my FAQ?",
+      question: "How accurate is LexLK?",
       answer:
-        "You should organize your FAQ in a logical manner, grouping related questions together and ordering them from most basic to more advanced topics.",
+        "LexLK achieves high accuracy by grounding responses in verified Sri Lankan legal documents. Every answer includes citations to the relevant Act, Section, or case. However, laws change over time — always verify critical information against the official government gazette or consult a solicitor.",
     },
     {
       id: "faq-6",
-      question: "How long should FAQ answers be?",
+      question: "Is my conversation data private?",
       answer:
-        "FAQ answers should be concise and to the point, typically a few sentences or a short paragraph is sufficient for most questions.",
+        "Yes. All conversations are encrypted and stored securely. Your legal queries are not shared with third parties. You can delete your conversation history at any time from your account settings.",
     },
     {
       id: "faq-7",
-      question: "Should I include links in my FAQ?",
+      question: "How much does LexLK cost?",
       answer:
-        "Yes, including links to more detailed information or related resources can be very helpful for users who want to learn more about a particular topic.",
+        "LexLK offers a free Base plan with generous monthly usage. Upgraded plans (Pro Individual and Pro Team) unlock higher usage limits, priority processing, and team collaboration features. View our Pricing page for full details.",
     },
   ],
   className,
 }: Faq1Props) => {
   return (
-    <section className={cn("py-32", className)}>
+    <section className={cn("", className)}>
       <div className="container max-w-3xl">
-        <h1 className="mb-4 text-3xl font-semibold md:mb-11 md:text-4xl">
+        <h2 className="mb-4 text-3xl font-bold md:mb-10 md:text-4xl">
           {heading}
-        </h1>
+        </h2>
         <Accordion type="single" collapsible>
           {items.map((item, index) => (
             <AccordionItem key={index} value={`item-${index}`}>
-              <AccordionTrigger className="font-semibold hover:no-underline">
+              <AccordionTrigger className="font-semibold hover:no-underline text-left">
                 {item.question}
               </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">
+              <AccordionContent className="text-muted-foreground leading-relaxed">
                 {item.answer}
               </AccordionContent>
             </AccordionItem>

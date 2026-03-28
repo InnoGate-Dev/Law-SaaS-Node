@@ -20,14 +20,51 @@ import { Faq1 } from "@/components/faq1";
 import { Footer2 } from "@/components/footer2";
 
 const legalAreas = [
-  { icon: "🏛️", title: "Constitutional Law", desc: "Fundamental rights, state powers & constitutional provisions" },
-  { icon: "👨‍👩‍👧", title: "Family Law", desc: "Marriage, divorce, child custody & succession matters" },
-  { icon: "🏢", title: "Company & Commercial", desc: "Business registration, contracts & commercial disputes" },
-  { icon: "🏠", title: "Property Law", desc: "Land registration, deeds, mortgages & disputes" },
-  { icon: "⚖️", title: "Criminal Law", desc: "Offences, procedures, bail & sentencing guidelines" },
-  { icon: "💼", title: "Labour Law", desc: "Employment rights, EPF/ETF, termination & disputes" },
-  { icon: "🛡️", title: "Consumer Protection", desc: "Rights under the Consumer Affairs Authority Act" },
-  { icon: "📋", title: "Administrative Law", desc: "Government regulations, licensing & public authorities" },
+  { 
+    icon: "🏛️", 
+    title: "Constitutional Law", 
+    desc: "Fundamental rights, state powers, and constitutional provisions" 
+  },
+  { 
+    icon: "📜", 
+    title: "Roman-Dutch Law", 
+    desc: "Foundational common law covering property, contracts, and civil rights" 
+  },
+  { 
+    icon: "📂", 
+    title: "Civil Procedure Code", 
+    desc: "Rules and processes governing civil court litigation and dispute resolution" 
+  },
+  { 
+    icon: "🚨", 
+    title: "Code of Criminal Procedure", 
+    desc: "Legal procedures for criminal investigations, arrests, bail, and trials" 
+  },
+  { 
+    icon: "🔎", 
+    title: "Evidence", 
+    desc: "Rules governing the admissibility of facts, witness testimony, and legal proof" 
+  },
+  { 
+    icon: "⛰️", 
+    title: "Kandyan Law", 
+    desc: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession" 
+  },
+  { 
+    icon: "🤝", 
+    title: "Marriage and Divorce (Muslim)", 
+    desc: "Legal framework for Muslim personal law, Quazi courts, and family matters" 
+  },
+  { 
+    icon: "⚖️", 
+    title: "Penal Code", 
+    desc: "Statutory definitions of criminal offences, liabilities, and punishments" 
+  },
+  { 
+    icon: "🌴", 
+    title: "The Tesawalamai", 
+    desc: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations" 
+  }
 ];
 
 const steps = [
@@ -64,12 +101,12 @@ const features = [
     desc: "Stop waiting days for a lawyer's response on basic legal questions. Get answers in seconds.",
     color: "orange",
   },
-  {
-    icon: Globe,
-    title: "Bilingual Support",
-    desc: "Ask questions in Sinhala or English. LexLK understands and responds in your preferred language.",
-    color: "yellow",
-  },
+  // {
+  //   icon: Globe,
+  //   title: "Bilingual Support",
+  //   desc: "Ask questions in Sinhala or English. LexLK understands and responds in your preferred language.",
+  //   color: "yellow",
+  // },
   {
     icon: Lock,
     title: "Private & Secure",
@@ -184,14 +221,14 @@ export default function HomePage() {
           </div>
 
           {/* Stats strip */}
-          <div className="mt-20 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto">
+          {/* <div className="mt-20 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto">
             {stats.map((s) => (
               <div key={s.label} className="text-center">
                 <div className="text-2xl sm:text-3xl font-extrabold text-foreground">{s.value}</div>
                 <div className="text-xs text-muted-foreground mt-1">{s.label}</div>
               </div>
             ))}
-          </div>
+          </div> */}
         </div>
       </section>
 
@@ -293,7 +330,7 @@ export default function HomePage() {
       </section>
 
       {/* ── TESTIMONIALS ──────────────────────────────────────────────────── */}
-      <section className="py-24 bg-background">
+      {/* <section className="py-24 bg-background">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Trusted By</span>
@@ -327,7 +364,7 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* ── DISCLAIMER STRIP ──────────────────────────────────────────────── */}
       <section className="bg-amber-500/8 border-y border-amber-500/20 py-5">

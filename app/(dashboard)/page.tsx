@@ -20,51 +20,96 @@ import { Faq1 } from "@/components/faq1";
 import { Footer2 } from "@/components/footer2";
 
 const legalAreas = [
-  { 
-    icon: "🏛️", 
-    title: "Constitutional Law", 
-    desc: "Fundamental rights, state powers, and constitutional provisions" 
+  {
+    icon: "🏛️",
+    title: "Constitutional Law",
+    desc: "Fundamental rights, state powers, and constitutional provisions",
+    category: "Public Law",
+    accent: "from-amber-500 to-yellow-500",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
+    text: "text-amber-600 dark:text-amber-400",
   },
-  { 
-    icon: "📜", 
-    title: "Roman-Dutch Law", 
-    desc: "Foundational common law covering property, contracts, and civil rights" 
+  {
+    icon: "📜",
+    title: "Roman-Dutch Law",
+    desc: "Foundational common law covering property, contracts, and civil rights",
+    category: "Civil Law",
+    accent: "from-orange-500 to-amber-500",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    text: "text-orange-600 dark:text-orange-400",
   },
-  { 
-    icon: "📂", 
-    title: "Civil Procedure Code", 
-    desc: "Rules and processes governing civil court litigation and dispute resolution" 
+  {
+    icon: "📂",
+    title: "Civil Procedure Code",
+    desc: "Rules and processes governing civil court litigation and dispute resolution",
+    category: "Procedure",
+    accent: "from-sky-500 to-blue-500",
+    bg: "bg-sky-500/10",
+    border: "border-sky-500/30",
+    text: "text-sky-600 dark:text-sky-400",
   },
-  { 
-    icon: "🚨", 
-    title: "Code of Criminal Procedure", 
-    desc: "Legal procedures for criminal investigations, arrests, bail, and trials" 
+  {
+    icon: "🚨",
+    title: "Code of Criminal Procedure",
+    desc: "Legal procedures for criminal investigations, arrests, bail, and trials",
+    category: "Procedure",
+    accent: "from-red-500 to-rose-500",
+    bg: "bg-red-500/10",
+    border: "border-red-500/30",
+    text: "text-red-600 dark:text-red-400",
   },
-  { 
-    icon: "🔎", 
-    title: "Evidence", 
-    desc: "Rules governing the admissibility of facts, witness testimony, and legal proof" 
+  {
+    icon: "🔎",
+    title: "Evidence",
+    desc: "Rules governing the admissibility of facts, witness testimony, and legal proof",
+    category: "Procedure",
+    accent: "from-violet-500 to-purple-500",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/30",
+    text: "text-violet-600 dark:text-violet-400",
   },
-  { 
-    icon: "⛰️", 
-    title: "Kandyan Law", 
-    desc: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession" 
+  {
+    icon: "⛰️",
+    title: "Kandyan Law",
+    desc: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession",
+    category: "Personal Law",
+    accent: "from-emerald-500 to-teal-500",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    text: "text-emerald-600 dark:text-emerald-400",
   },
-  { 
-    icon: "🤝", 
-    title: "Marriage and Divorce (Muslim)", 
-    desc: "Legal framework for Muslim personal law, Quazi courts, and family matters" 
+  {
+    icon: "🤝",
+    title: "Marriage & Divorce (Muslim)",
+    desc: "Legal framework for Muslim personal law, Quazi courts, and family matters",
+    category: "Personal Law",
+    accent: "from-teal-500 to-cyan-500",
+    bg: "bg-teal-500/10",
+    border: "border-teal-500/30",
+    text: "text-teal-600 dark:text-teal-400",
   },
-  { 
-    icon: "⚖️", 
-    title: "Penal Code", 
-    desc: "Statutory definitions of criminal offences, liabilities, and punishments" 
+  {
+    icon: "⚖️",
+    title: "Penal Code",
+    desc: "Statutory definitions of criminal offences, liabilities, and punishments",
+    category: "Criminal Law",
+    accent: "from-rose-500 to-red-600",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/30",
+    text: "text-rose-600 dark:text-rose-400",
   },
-  { 
-    icon: "🌴", 
-    title: "The Tesawalamai", 
-    desc: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations" 
-  }
+  {
+    icon: "🌴",
+    title: "The Tesawalamai",
+    desc: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations",
+    category: "Personal Law",
+    accent: "from-lime-500 to-green-500",
+    bg: "bg-lime-500/10",
+    border: "border-lime-500/30",
+    text: "text-lime-600 dark:text-lime-400",
+  },
 ];
 
 const steps = [
@@ -304,27 +349,94 @@ export default function HomePage() {
       </section>
 
       {/* ── LEGAL AREAS ───────────────────────────────────────────────────── */}
-      <section className="py-24 bg-muted/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Coverage</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">Areas of Sri Lankan Law</h2>
-            <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
-              LexLK covers a wide range of legal topics relevant to everyday Sri Lankan life.
+      <section className="relative py-28 overflow-hidden bg-gradient-to-br from-background via-muted/40 to-amber-50/30 dark:to-amber-950/10">
+        {/* Ambient blobs */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-10 right-0 w-[500px] h-[500px] rounded-full bg-amber-400/6 blur-3xl translate-x-1/3" />
+          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-orange-500/6 blur-3xl -translate-x-1/4" />
+        </div>
+
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <span className="inline-block text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-3">
+              Coverage
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+              Areas of Sri Lankan Law
+            </h2>
+            <p className="mt-4 text-muted-foreground max-w-xl mx-auto leading-relaxed">
+              LexLK is trained across the full spectrum of Sri Lankan statutes — ask questions in any area below.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {legalAreas.map((area) => (
-              <div
-                key={area.title}
-                className="group rounded-2xl border border-border bg-card p-5 hover:border-amber-500/40 hover:bg-amber-500/5 transition-all duration-200 cursor-default"
-              >
-                <div className="text-3xl mb-3">{area.icon}</div>
-                <h3 className="font-bold text-sm text-foreground mb-1">{area.title}</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">{area.desc}</p>
+          {/* Mini stat strip */}
+          <div className="flex flex-wrap justify-center gap-6 mb-12">
+            {[
+              { value: "9+", label: "Legal Domains" },
+              // { value: "500+", label: "Acts & Statutes" },
+              { value: "100%", label: "Sri Lankan Law" },
+            ].map((s) => (
+              <div key={s.label} className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-background border border-border shadow-sm">
+                <span className="text-base font-extrabold text-amber-600 dark:text-amber-400">{s.value}</span>
+                <span className="text-xs text-muted-foreground font-medium">{s.label}</span>
               </div>
             ))}
+          </div>
+
+          {/* Cards grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {legalAreas.map((area) => (
+              <Link
+                key={area.title}
+                href={`/chat?q=${encodeURIComponent(`Explain ${area.title} under Sri Lankan law`)}`}
+                className="group relative flex flex-col rounded-2xl bg-card border border-border overflow-hidden shadow-sm hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+              >
+                {/* Gradient accent top bar */}
+                <div className={`h-1 w-full bg-gradient-to-r ${area.accent}`} />
+
+                <div className="flex flex-col flex-1 p-5">
+                  {/* Icon + category row */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className={`size-12 rounded-xl ${area.bg} ${area.border} border flex items-center justify-center text-2xl shadow-sm`}>
+                      {area.icon}
+                    </div>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${area.bg} ${area.text} border ${area.border}`}>
+                      {area.category}
+                    </span>
+                  </div>
+
+                  {/* Title */}
+                  <h3 className="font-bold text-foreground text-sm leading-snug mb-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                    {area.title}
+                  </h3>
+
+                  {/* Description */}
+                  <p className="text-xs text-muted-foreground leading-relaxed flex-1">
+                    {area.desc}
+                  </p>
+
+                  {/* Hover CTA */}
+                  <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-200">
+                    Ask LexLK about this
+                    <ChevronRight className="size-3.5" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Bottom CTA */}
+          <div className="mt-14 text-center">
+            <p className="text-sm text-muted-foreground mb-5">
+              Don't see your legal area?{" "}
+              <span className="font-medium text-foreground">Just ask — LexLK can answer across all Sri Lankan statutes.</span>
+            </p>
+            <Link href="/chat">
+              <Button className="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold rounded-full px-8 gap-2 shadow-md hover:shadow-amber-500/30 hover:scale-[1.02] transition-all">
+                Ask Your Legal Question <ArrowRight className="size-4" />
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

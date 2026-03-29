@@ -7,6 +7,8 @@ import React, {
   type ComponentPropsWithoutRef,
 } from "react"
 
+import { useTheme } from "next-themes"
+
 import { cn } from "@/lib/utils"
 
 interface MousePosition {
@@ -14,7 +16,7 @@ interface MousePosition {
   y: number
 }
 
-function MousePosition(): MousePosition {
+function useMousePosition(): MousePosition {
   const [mousePosition, setMousePosition] = useState<MousePosition>({
     x: 0,
     y: 0,
@@ -84,7 +86,7 @@ export const Particles: React.FC<ParticlesProps> = ({
   ease = 50,
   size = 0.4,
   refresh = false,
-  color = "#ffffff",
+  color = "",
   vx = 0,
   vy = 0,
   ...props
@@ -93,7 +95,7 @@ export const Particles: React.FC<ParticlesProps> = ({
   const canvasContainerRef = useRef<HTMLDivElement>(null)
   const context = useRef<CanvasRenderingContext2D | null>(null)
   const circles = useRef<Circle[]>([])
-  const mousePosition = MousePosition()
+  const mousePosition = useMousePosition()
   const mouse = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
   const canvasSize = useRef<{ w: number; h: number }>({ w: 0, h: 0 })
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio : 1
@@ -102,6 +104,17 @@ export const Particles: React.FC<ParticlesProps> = ({
   const initCanvasRef = useRef<() => void>(() => {})
   const onMouseMoveRef = useRef<() => void>(() => {})
   const animateRef = useRef<() => void>(() => {})
+
+  const { resolvedTheme } = useTheme()
+  const [mainColor, setMainColor] = useState(color || "#ffffff")
+
+  useEffect(() => {
+    if (color) {
+      setMainColor(color)
+    } else {
+      setMainColor(resolvedTheme === "dark" ? "#ffffff" : "#000000")
+    }
+  }, [resolvedTheme, color])
 
   useEffect(() => {
     if (canvasRef.current) {
@@ -130,7 +143,7 @@ export const Particles: React.FC<ParticlesProps> = ({
       }
       window.removeEventListener("resize", handleResize)
     }
-  }, [color])
+  }, [mainColor])
 
   useEffect(() => {
     onMouseMoveRef.current()
@@ -204,7 +217,7 @@ export const Particles: React.FC<ParticlesProps> = ({
     }
   }
 
-  const rgb = hexToRgb(color)
+  const rgb = hexToRgb(mainColor)
 
   const drawCircle = (circle: Circle, update = false) => {
     if (context.current) {

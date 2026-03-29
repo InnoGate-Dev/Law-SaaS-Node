@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Faq1 } from "@/components/faq1";
 import { Footer2 } from "@/components/footer2";
+import { Particles } from "@/components/ui/particles";
 
 const legalAreas = [
   {
@@ -174,19 +175,22 @@ const features = [
 
 const testimonials = [
   {
-    quote: "I needed to understand my rights as a tenant being evicted. LexLK gave me a clear breakdown of the Rent Act provisions within seconds.",
+    quote:
+      "I needed to understand my rights as a tenant being evicted. LexLK gave me a clear breakdown of the Rent Act provisions within seconds.",
     name: "Priya S.",
     role: "Colombo, IT Professional",
     initials: "PS",
   },
   {
-    quote: "As a small business owner, I use LexLK to quickly check contract clauses and understand my obligations before signing agreements.",
+    quote:
+      "As a small business owner, I use LexLK to quickly check contract clauses and understand my obligations before signing agreements.",
     name: "Ranjith F.",
     role: "Kandy, Entrepreneur",
     initials: "RF",
   },
   {
-    quote: "We recommend LexLK to first-year law students to quickly look up case summaries and relevant statutory provisions.",
+    quote:
+      "We recommend LexLK to first-year law students to quickly look up case summaries and relevant statutory provisions.",
     name: "Dr. Nimali W.",
     role: "Lecturer, Faculty of Law",
     initials: "NW",
@@ -203,10 +207,10 @@ const stats = [
 export default function HomePage() {
   return (
     <main className="flex-1 overflow-hidden">
-
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section className="relative py-28 sm:py-36 overflow-hidden bg-gradient-to-br from-background via-background to-amber-50/40 dark:to-amber-950/10">
         {/* Background decoration */}
+        <Particles className="absolute inset-0" />
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full bg-amber-500/5 blur-3xl translate-x-1/2 -translate-y-1/2" />
           <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-orange-500/5 blur-3xl -translate-x-1/2 translate-y-1/2" />
@@ -217,7 +221,9 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-8 shadow-sm">
             <Scale className="size-3.5" />
             AI-Powered Sri Lankan Legal Assistant
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-bold">BETA</span>
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-bold">
+              BETA
+            </span>
           </div>
 
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight leading-[1.08]">
@@ -228,13 +234,18 @@ export default function HomePage() {
           </h1>
 
           <p className="mt-7 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            LexLK is your AI legal companion trained on Sri Lankan statutes, case law, and legal procedures.
-            Ask any question — get clear, accurate answers in seconds.
+            LexLK is your AI legal companion trained on Sri Lankan statutes,
+            case law, and legal procedures. Ask any question — get clear,
+            accurate answers in seconds.
           </p>
 
           {/* Trust signals */}
           <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {["Trained on Sri Lankan Law", "Free to Start", "Bilingual (EN / SI)"].map((item) => (
+            {[
+              "Trained on Sri Lankan Law",
+              "Free to Start",
+              "Bilingual (EN / SI)",
+            ].map((item) => (
               <span key={item} className="flex items-center gap-1.5">
                 <CheckCircle className="size-4 text-amber-500" />
                 {item}
@@ -281,8 +292,12 @@ export default function HomePage() {
       <section id="how-it-works" className="py-24 bg-muted/50">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Simple Process</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">How LexLK Works</h2>
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              Simple Process
+            </span>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">
+              How LexLK Works
+            </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
               Getting legal clarity on Sri Lankan law has never been easier.
             </p>
@@ -303,8 +318,12 @@ export default function HomePage() {
                       {s.step}
                     </div>
                   </div>
-                  <h3 className="font-bold text-lg text-foreground mb-2">{s.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{s.desc}</p>
+                  <h3 className="font-bold text-lg text-foreground mb-2">
+                    {s.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {s.desc}
+                  </p>
                 </div>
               </div>
             ))}
@@ -324,8 +343,12 @@ export default function HomePage() {
       <section className="py-24 bg-background">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Why LexLK</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">Built for Sri Lankan Legal Needs</h2>
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              Why LexLK
+            </span>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">
+              Built for Sri Lankan Legal Needs
+            </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
               Unlike generic AI tools, LexLK is purpose-built on Sri Lankan law.
             </p>
@@ -341,7 +364,9 @@ export default function HomePage() {
                   <f.icon className="size-6 text-amber-500" />
                 </div>
                 <h3 className="font-bold text-foreground mb-2">{f.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {f.desc}
+                </p>
               </div>
             ))}
           </div>
@@ -366,7 +391,8 @@ export default function HomePage() {
               Areas of Sri Lankan Law
             </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              LexLK is trained across the full spectrum of Sri Lankan statutes — ask questions in any area below.
+              LexLK is trained across the full spectrum of Sri Lankan statutes —
+              ask questions in any area below.
             </p>
           </div>
 
@@ -377,9 +403,16 @@ export default function HomePage() {
               // { value: "500+", label: "Acts & Statutes" },
               { value: "100%", label: "Sri Lankan Law" },
             ].map((s) => (
-              <div key={s.label} className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-background border border-border shadow-sm">
-                <span className="text-base font-extrabold text-amber-600 dark:text-amber-400">{s.value}</span>
-                <span className="text-xs text-muted-foreground font-medium">{s.label}</span>
+              <div
+                key={s.label}
+                className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-background border border-border shadow-sm"
+              >
+                <span className="text-base font-extrabold text-amber-600 dark:text-amber-400">
+                  {s.value}
+                </span>
+                <span className="text-xs text-muted-foreground font-medium">
+                  {s.label}
+                </span>
               </div>
             ))}
           </div>
@@ -398,10 +431,14 @@ export default function HomePage() {
                 <div className="flex flex-col flex-1 p-5">
                   {/* Icon + category row */}
                   <div className="flex items-start justify-between mb-4">
-                    <div className={`size-12 rounded-xl ${area.bg} ${area.border} border flex items-center justify-center text-2xl shadow-sm`}>
+                    <div
+                      className={`size-12 rounded-xl ${area.bg} ${area.border} border flex items-center justify-center text-2xl shadow-sm`}
+                    >
                       {area.icon}
                     </div>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${area.bg} ${area.text} border ${area.border}`}>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${area.bg} ${area.text} border ${area.border}`}
+                    >
                       {area.category}
                     </span>
                   </div>
@@ -430,7 +467,9 @@ export default function HomePage() {
           <div className="mt-14 text-center">
             <p className="text-sm text-muted-foreground mb-5">
               Don't see your legal area?{" "}
-              <span className="font-medium text-foreground">Just ask — LexLK can answer across all Sri Lankan statutes.</span>
+              <span className="font-medium text-foreground">
+                Just ask — LexLK can answer across all Sri Lankan statutes.
+              </span>
             </p>
             <Link href="/chat">
               <Button className="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold rounded-full px-8 gap-2 shadow-md hover:shadow-amber-500/30 hover:scale-[1.02] transition-all">
@@ -483,10 +522,14 @@ export default function HomePage() {
         <div className="max-w-4xl mx-auto px-4 flex items-start sm:items-center gap-3">
           <Shield className="size-5 text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">Important Disclaimer:</span>{" "}
-            LexLK provides legal <span className="font-medium">information</span>, not legal{" "}
-            <span className="font-medium">advice</span>. The answers are for educational and informational
-            purposes only. For specific legal matters, always consult a qualified Sri Lankan attorney.
+            <span className="font-semibold text-foreground">
+              Important Disclaimer:
+            </span>{" "}
+            LexLK provides legal{" "}
+            <span className="font-medium">information</span>, not legal{" "}
+            <span className="font-medium">advice</span>. The answers are for
+            educational and informational purposes only. For specific legal
+            matters, always consult a qualified Sri Lankan attorney.
           </p>
         </div>
       </section>
@@ -495,7 +538,9 @@ export default function HomePage() {
       <section className="py-24 bg-muted/30">
         <div className="max-w-3xl mx-auto px-4">
           <div className="text-center mb-10">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">FAQ</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              FAQ
+            </span>
           </div>
           <Faq1 />
         </div>
@@ -511,8 +556,9 @@ export default function HomePage() {
             Ready for Legal Clarity?
           </h2>
           <p className="text-muted-foreground mb-10 text-lg max-w-xl mx-auto leading-relaxed">
-            Join thousands of Sri Lankans who use LexLK to understand their legal rights, obligations,
-            and options — without the expensive consultation fee.
+            Join thousands of Sri Lankans who use LexLK to understand their
+            legal rights, obligations, and options — without the expensive
+            consultation fee.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/chat">
@@ -524,7 +570,7 @@ export default function HomePage() {
                 <ArrowRight className="size-5" />
               </Button>
             </Link>
-            <Link href="/pricing">
+            {/*<Link href="/pricing">
               <Button
                 size="lg"
                 variant="outline"
@@ -532,7 +578,7 @@ export default function HomePage() {
               >
                 View Pricing
               </Button>
-            </Link>
+            </Link>*/}
           </div>
           <p className="mt-6 text-xs text-muted-foreground">
             Free plan available · No credit card required

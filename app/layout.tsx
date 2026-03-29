@@ -7,7 +7,11 @@ import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
   title: 'LexLK – Sri Lanka Legal AI',
-  description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.'
+  description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.',
+  icons: {
+    icon: '/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png',
+    apple: '/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png',
+  },
 };
 
 export const viewport: Viewport = {

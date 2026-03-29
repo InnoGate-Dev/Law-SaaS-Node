@@ -1,4 +1,4 @@
-import { Scale } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -73,9 +73,13 @@ const Footer2 = ({
           {/* Brand */}
           <div className="col-span-2 mb-4 lg:mb-0">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="size-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
-                <Scale className="size-4 text-amber-500" />
-              </div>
+              <Image
+                src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+                alt="LexLK Logo"
+                width={32}
+                height={32}
+                className="object-contain"
+              />
               <span className="text-lg font-extrabold text-foreground">LexLK</span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-56">

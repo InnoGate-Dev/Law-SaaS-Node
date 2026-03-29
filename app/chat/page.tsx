@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
-import { Scale, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { MessageBubble, Message } from '@/components/chat/message-bubble';
 import { ChatInput } from '@/components/chat/chat-input';
@@ -286,9 +287,13 @@ export default function ChatPage() {
             {sidebarOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
           </button>
           <div className="flex items-center gap-2">
-            <div className="size-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
-              <Scale className="size-3.5 text-amber-400" />
-            </div>
+            <Image
+              src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+              alt="LexLK Logo"
+              width={28}
+              height={28}
+              className="object-contain"
+            />
             <div>
               <h1 className="text-sm font-semibold text-foreground leading-none">
                 {activeConv?.meta.title ?? 'LexLK'}
@@ -315,8 +320,14 @@ export default function ChatPage() {
             /* Welcome screen */
             <div className="max-w-2xl mx-auto flex flex-col items-center justify-center h-full gap-8">
               <div className="text-center">
-                <div className="size-16 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center mx-auto mb-5">
-                  <Scale className="size-8 text-amber-500" />
+                <div className="size-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-5">
+                  <Image
+                    src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+                    alt="LexLK Logo"
+                    width={56}
+                    height={56}
+                    className="object-contain"
+                  />
                 </div>
                 <h2 className="text-2xl font-bold text-foreground mb-2">
                   Welcome to LexLK

@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { use, useState, Suspense } from 'react';
 import { Button } from '@/components/ui/button';
-import { Scale, Home, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 import { UserMenu } from '@/components/user-menu';
@@ -15,9 +15,13 @@ function Header() {
     <header className="border-b border-border bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2">
-          <div className="size-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
-            <Scale className="size-3.5 text-amber-500" />
-          </div>
+          <Image
+            src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+            alt="LexLK Logo"
+            width={32}
+            height={32}
+            className="object-contain"
+          />
           <span className="text-base font-bold text-foreground">LexLK</span>
         </Link>
         <div className="flex items-center space-x-3">

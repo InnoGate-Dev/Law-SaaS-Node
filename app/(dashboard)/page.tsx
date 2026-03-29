@@ -1,8 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
-  Scale,
   BookOpen,
   Shield,
   Gavel,
@@ -219,7 +219,13 @@ export default function HomePage() {
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-8 shadow-sm">
-            <Scale className="size-3.5" />
+            <Image
+              src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+              alt="LexLK Logo"
+              width={16}
+              height={16}
+              className="object-contain"
+            />
             AI-Powered Sri Lankan Legal Assistant
             <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-bold">
               BETA
@@ -550,7 +556,14 @@ export default function HomePage() {
       <section className="py-28 bg-gradient-to-br from-amber-500/10 via-background to-orange-500/5 border-t border-border">
         <div className="max-w-3xl mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-6">
-            <Scale className="size-3.5" /> Start for Free
+            <Image
+              src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+              alt="LexLK Logo"
+              width={16}
+              height={16}
+              className="object-contain"
+            />{" "}
+            Start for Free
           </div>
           <h2 className="text-4xl sm:text-5xl font-extrabold text-foreground mb-5 leading-tight">
             Ready for Legal Clarity?

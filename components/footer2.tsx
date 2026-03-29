@@ -28,36 +28,36 @@ const Footer2 = ({
       links: [
         { text: "Home", url: "/" },
         { text: "Chat with LexLK", url: "/chat" },
-        { text: "Pricing", url: "/pricing" },
+       // { text: "Pricing", url: "/pricing" },
       ],
     },
-    {
-      title: "Legal Areas",
-      links: [
-        { text: "Family Law", url: "/chat" },
-        { text: "Property Law", url: "/chat" },
-        { text: "Company Law", url: "/chat" },
-        { text: "Criminal Law", url: "/chat" },
-        { text: "Labour Law", url: "/chat" },
-      ],
-    },
-    {
-      title: "Resources",
-      links: [
-        { text: "Sri Lankan Parliament", url: "https://www.parliament.lk" },
-        { text: "Supreme Court", url: "https://www.supremecourt.lk" },
-        { text: "Legal Aid Commission", url: "https://www.legalaid.gov.lk" },
-      ],
-    },
-    {
-      title: "Company",
-      links: [
-        { text: "About", url: "#" },
-        { text: "Contact", url: "#" },
-        { text: "Privacy Policy", url: "#" },
-        { text: "Terms of Service", url: "#" },
-      ],
-    },
+    // {
+    //   title: "Legal Areas",
+    //   links: [
+    //     { text: "Family Law", url: "/chat" },
+    //     { text: "Property Law", url: "/chat" },
+    //     { text: "Company Law", url: "/chat" },
+    //     { text: "Criminal Law", url: "/chat" },
+    //     { text: "Labour Law", url: "/chat" },
+    //   ],
+    // },
+    // {
+    //   title: "Resources",
+    //   links: [
+    //     { text: "Sri Lankan Parliament", url: "https://www.parliament.lk" },
+    //     { text: "Supreme Court", url: "https://www.supremecourt.lk" },
+    //     { text: "Legal Aid Commission", url: "https://www.legalaid.gov.lk" },
+    //   ],
+    // },
+    // {
+    //   title: "Company",
+    //   links: [
+    //     { text: "About", url: "#" },
+    //     { text: "Contact", url: "#" },
+    //     { text: "Privacy Policy", url: "#" },
+    //     { text: "Terms of Service", url: "#" },
+    //   ],
+    // },
   ],
   copyright = `© ${new Date().getFullYear()} LexLK. All rights reserved.`,
   bottomLinks = [

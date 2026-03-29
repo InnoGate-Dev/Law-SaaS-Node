@@ -249,7 +249,7 @@ export default function HomePage() {
             {[
               "Trained on Sri Lankan Law",
               "Free to Start",
-              "Bilingual (EN / SI)",
+              // "Bilingual (EN / SI)",
             ].map((item) => (
               <span key={item} className="flex items-center gap-1.5">
                 <CheckCircle className="size-4 text-amber-500" />

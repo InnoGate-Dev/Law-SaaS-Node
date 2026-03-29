@@ -15,101 +15,100 @@ import {
   Zap,
   Globe,
   Star,
+  Landmark,
+  Scale,
+  Search,
+  TreeDeciduous,
+  HeartHandshake,
+  ShieldAlert,
+  Map,
 } from "lucide-react";
 import { Faq1 } from "@/components/faq1";
 import { Footer2 } from "@/components/footer2";
 import { Particles } from "@/components/ui/particles";
+import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 
 const legalAreas = [
   {
-    icon: "🏛️",
-    title: "Constitutional Law",
-    desc: "Fundamental rights, state powers, and constitutional provisions",
-    category: "Public Law",
-    accent: "from-amber-500 to-yellow-500",
-    bg: "bg-amber-500/10",
-    border: "border-amber-500/30",
-    text: "text-amber-600 dark:text-amber-400",
+    Icon: Landmark,
+    name: "Constitutional Law",
+    description: "Fundamental rights, state powers, and constitutional provisions",
+    href: "/chat?q=" + encodeURIComponent("Explain Constitutional Law under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-2 lg:row-span-1",
+    background: <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-bl-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
   {
-    icon: "📜",
-    title: "Roman-Dutch Law",
-    desc: "Foundational common law covering property, contracts, and civil rights",
-    category: "Civil Law",
-    accent: "from-orange-500 to-amber-500",
-    bg: "bg-orange-500/10",
-    border: "border-orange-500/30",
-    text: "text-orange-600 dark:text-orange-400",
+    Icon: Scale,
+    name: "Roman-Dutch Law",
+    description: "Foundational common law covering property, contracts, and civil rights",
+    href: "/chat?q=" + encodeURIComponent("Explain Roman-Dutch Law under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute inset-x-0 -top-10 h-32 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
   {
-    icon: "📂",
-    title: "Civil Procedure Code",
-    desc: "Rules and processes governing civil court litigation and dispute resolution",
-    category: "Procedure",
-    accent: "from-sky-500 to-blue-500",
-    bg: "bg-sky-500/10",
-    border: "border-sky-500/30",
-    text: "text-sky-600 dark:text-sky-400",
+    Icon: FileText,
+    name: "Civil Procedure Code",
+    description: "Rules and processes governing civil court litigation and dispute resolution",
+    href: "/chat?q=" + encodeURIComponent("Explain Civil Procedure Code under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
   {
-    icon: "🚨",
-    title: "Code of Criminal Procedure",
-    desc: "Legal procedures for criminal investigations, arrests, bail, and trials",
-    category: "Procedure",
-    accent: "from-red-500 to-rose-500",
-    bg: "bg-red-500/10",
-    border: "border-red-500/30",
-    text: "text-red-600 dark:text-red-400",
+    Icon: Gavel,
+    name: "Code of Criminal Procedure",
+    description: "Legal procedures for criminal investigations, arrests, bail, and trials",
+    href: "/chat?q=" + encodeURIComponent("Explain Code of Criminal Procedure under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-2 lg:row-span-1",
+    background: <div className="absolute inset-y-0 right-0 w-1/2 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
   {
-    icon: "🔎",
-    title: "Evidence",
-    desc: "Rules governing the admissibility of facts, witness testimony, and legal proof",
-    category: "Procedure",
-    accent: "from-violet-500 to-purple-500",
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
-    text: "text-violet-600 dark:text-violet-400",
+    Icon: Search,
+    name: "Evidence",
+    description: "Rules governing the admissibility of facts, witness testimony, and legal proof",
+    href: "/chat?q=" + encodeURIComponent("Explain Evidence under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-500/10 rounded-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
   {
-    icon: "⛰️",
-    title: "Kandyan Law",
-    desc: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession",
-    category: "Personal Law",
-    accent: "from-emerald-500 to-teal-500",
-    bg: "bg-emerald-500/10",
-    border: "border-emerald-500/30",
-    text: "text-emerald-600 dark:text-emerald-400",
+    Icon: TreeDeciduous,
+    name: "Kandyan Law",
+    description: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession",
+    href: "/chat?q=" + encodeURIComponent("Explain Kandyan Law under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute inset-x-0 -bottom-10 h-32 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
   {
-    icon: "🤝",
-    title: "Marriage & Divorce (Muslim)",
-    desc: "Legal framework for Muslim personal law, Quazi courts, and family matters",
-    category: "Personal Law",
-    accent: "from-teal-500 to-cyan-500",
-    bg: "bg-teal-500/10",
-    border: "border-teal-500/30",
-    text: "text-teal-600 dark:text-teal-400",
+    Icon: HeartHandshake,
+    name: "Marriage & Divorce (Muslim)",
+    description: "Legal framework for Muslim personal law, Quazi courts, and family matters",
+    href: "/chat?q=" + encodeURIComponent("Explain Marriage & Divorce (Muslim) under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute bottom-0 right-0 w-32 h-32 bg-amber-500/10 rounded-tl-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
   {
-    icon: "⚖️",
-    title: "Penal Code",
-    desc: "Statutory definitions of criminal offences, liabilities, and punishments",
-    category: "Criminal Law",
-    accent: "from-rose-500 to-red-600",
-    bg: "bg-rose-500/10",
-    border: "border-rose-500/30",
-    text: "text-rose-600 dark:text-rose-400",
+    Icon: ShieldAlert,
+    name: "Penal Code",
+    description: "Statutory definitions of criminal offences, liabilities, and punishments",
+    href: "/chat?q=" + encodeURIComponent("Explain Penal Code under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-2 lg:row-span-1",
+    background: <div className="absolute inset-y-0 left-0 w-1/2 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
   {
-    icon: "🌴",
-    title: "The Tesawalamai",
-    desc: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations",
-    category: "Personal Law",
-    accent: "from-lime-500 to-green-500",
-    bg: "bg-lime-500/10",
-    border: "border-lime-500/30",
-    text: "text-lime-600 dark:text-lime-400",
+    Icon: Map,
+    name: "The Tesawalamai",
+    description: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations",
+    href: "/chat?q=" + encodeURIComponent("Explain The Tesawalamai under Sri Lankan law"),
+    cta: "Ask LexLK",
+    className: "lg:col-span-1 lg:row-span-1",
+    background: <div className="absolute inset-x-0 bottom-0 h-32 bg-amber-500/10 blur-[30px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
 ];
 
@@ -423,51 +422,12 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Cards grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {/* Bento Grid */}
+          <BentoGrid className="lg:auto-rows-[14rem]">
             {legalAreas.map((area) => (
-              <Link
-                key={area.title}
-                href={`/chat?q=${encodeURIComponent(`Explain ${area.title} under Sri Lankan law`)}`}
-                className="group relative flex flex-col rounded-2xl bg-card border border-border overflow-hidden shadow-sm hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
-              >
-                {/* Gradient accent top bar */}
-                <div className={`h-1 w-full bg-gradient-to-r ${area.accent}`} />
-
-                <div className="flex flex-col flex-1 p-5">
-                  {/* Icon + category row */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div
-                      className={`size-12 rounded-xl ${area.bg} ${area.border} border flex items-center justify-center text-2xl shadow-sm`}
-                    >
-                      {area.icon}
-                    </div>
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${area.bg} ${area.text} border ${area.border}`}
-                    >
-                      {area.category}
-                    </span>
-                  </div>
-
-                  {/* Title */}
-                  <h3 className="font-bold text-foreground text-sm leading-snug mb-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                    {area.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-xs text-muted-foreground leading-relaxed flex-1">
-                    {area.desc}
-                  </p>
-
-                  {/* Hover CTA */}
-                  <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-200">
-                    Ask LexLK about this
-                    <ChevronRight className="size-3.5" />
-                  </div>
-                </div>
-              </Link>
+              <BentoCard key={area.name} {...area} />
             ))}
-          </div>
+          </BentoGrid>
 
           {/* Bottom CTA */}
           <div className="mt-14 text-center">

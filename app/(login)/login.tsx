@@ -45,6 +45,31 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
           <input type="hidden" name="redirect" value={redirect || ""} />
           <input type="hidden" name="priceId" value={priceId || ""} />
           <input type="hidden" name="inviteId" value={inviteId || ""} />
+          
+          {mode === "signup" && (
+            <div>
+              <Label
+                htmlFor="name"
+                className="block text-sm font-medium text-foreground"
+              >
+                Name
+              </Label>
+              <div className="mt-1">
+                <Input
+                  id="name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  defaultValue={state.name as string}
+                  required
+                  maxLength={100}
+                  className="appearance-none rounded-full relative block w-full px-3 py-2 border border-border bg-background placeholder-muted-foreground text-foreground focus:outline-none focus:ring-amber-500 focus:border-amber-500 focus:z-10 sm:text-sm"
+                  placeholder="Enter your name"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <Label
               htmlFor="email"
@@ -91,6 +116,31 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
               />
             </div>
           </div>
+
+          {mode === "signup" && (
+            <div>
+              <Label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-foreground"
+              >
+                Confirm Password
+              </Label>
+              <div className="mt-1">
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  defaultValue={state.confirmPassword as string}
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  className="appearance-none rounded-full relative block w-full px-3 py-2 border border-border bg-background placeholder-muted-foreground text-foreground focus:outline-none focus:ring-amber-500 focus:border-amber-500 focus:z-10 sm:text-sm"
+                  placeholder="Confirm your password"
+                />
+              </div>
+            </div>
+          )}
 
           {state?.error && (
             <div className="text-red-500 text-sm">{state.error}</div>

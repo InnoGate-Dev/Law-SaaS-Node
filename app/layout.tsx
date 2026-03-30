@@ -8,6 +8,38 @@ import { ThemeProvider } from '@/components/theme-provider';
 export const metadata: Metadata = {
   title: 'LexLK – Sri Lanka Legal AI',
   description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.',
+  keywords: [
+    'Sri Lanka Law',
+    'Legal AI',
+    'Sri Lankan Statutes',
+    'Case Law Sri Lanka',
+    'LexLK',
+    'Legal Assistant',
+    'AI Lawyer Sri Lanka',
+  ],
+  authors: [{ name: 'LexLK Team' }],
+  openGraph: {
+    type: 'website',
+    locale: 'en_LK',
+    url: 'https://lexlk.com',
+    title: 'LexLK – Sri Lanka Legal AI',
+    description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.',
+    siteName: 'LexLK',
+    images: [
+      {
+        url: '/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png',
+        width: 800,
+        height: 800,
+        alt: 'LexLK – Sri Lanka Legal AI Logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'LexLK – Sri Lanka Legal AI',
+    description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.',
+    images: ['/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png'],
+  },
   icons: {
     icon: '/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png',
     apple: '/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png',

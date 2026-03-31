@@ -52,11 +52,15 @@ export const viewport: Viewport = {
 
 const manrope = Manrope({ subsets: ['latin'] });
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
+  const userPromise = getUser();
+  const teamPromise = getTeamForUser();
+  const [user, team] = await Promise.all([userPromise, teamPromise]);
+
   return (
     <html
       lang="en"
@@ -73,8 +77,8 @@ export default function RootLayout({
           <SWRConfig
             value={{
               fallback: {
-                '/api/user': getUser(),
-                '/api/team': getTeamForUser()
+                '/api/user': user,
+                '/api/team': team
               }
             }}
           >

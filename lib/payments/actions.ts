@@ -8,7 +8,7 @@ export const checkoutAction = withTeam(async (formData, team) => {
   const priceId = formData.get('priceId') as string;
 
   if (!priceId) {
-    redirect('/dashboard');
+    redirect('/chat');
   }
 
   await createCheckoutSession({ team: team, priceId });

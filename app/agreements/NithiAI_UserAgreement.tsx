@@ -74,7 +74,7 @@ const sections = [
   },
 ];
 
-export const Nithi AIUserAgreement: React.FC = () => {
+export const NithiAIUserAgreement: React.FC = () => {
   const [activeSection, setActiveSection] = useState<number | null>(null);
 
   return (
@@ -152,4 +152,4 @@ export const Nithi AIUserAgreement: React.FC = () => {
   );
 };
 
-export default Nithi AIUserAgreement;
+export default NithiAIUserAgreement;

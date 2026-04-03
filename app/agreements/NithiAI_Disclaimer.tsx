@@ -58,7 +58,7 @@ const sections = [
   },
 ];
 
-export const Nithi AIDisclaimer: React.FC = () => {
+export const NithiAIDisclaimer: React.FC = () => {
   const [activeSection, setActiveSection] = useState<number | null>(null);
 
   return (
@@ -122,4 +122,4 @@ export const Nithi AIDisclaimer: React.FC = () => {
   );
 };
 
-export default Nithi AIDisclaimer;
+export default NithiAIDisclaimer;

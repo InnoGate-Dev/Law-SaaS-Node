@@ -66,7 +66,7 @@ const sections = [
   },
 ];
 
-export const Nithi AITermsOfService: React.FC = () => {
+export const NithiAITermsOfService: React.FC = () => {
   const [activeSection, setActiveSection] = useState<number | null>(null);
 
   return (
@@ -141,4 +141,4 @@ export const Nithi AITermsOfService: React.FC = () => {
   );
 };
 
-export default Nithi AITermsOfService;
+export default NithiAITermsOfService;

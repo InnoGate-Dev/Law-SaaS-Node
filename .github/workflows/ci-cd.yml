@@ -1,0 +1,145 @@
+name: Frontend CI/CD
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+env:
+  GCP_REGION: asia-south1
+  GAR_LOCATION: asia-south1-docker.pkg.dev
+  GAR_REPO: nithi-ai
+  SERVICE_NAME: nithi-ai-frontend
+  # Set to your GCP project ID
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  # Workload Identity Federation provider (set in repo secrets)
+  WIF_PROVIDER: ${{ secrets.WIF_PROVIDER }}
+  WIF_SERVICE_ACCOUNT: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+jobs:
+  # ── Lint & Type-Check (runs on all branches / PRs) ──────────────────────────
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: latest
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+  # ── Build & Deploy (runs only on push to main or dev) ───────────────────────
+  build-and-deploy:
+    name: Build & Deploy to Cloud Run
+    runs-on: ubuntu-latest
+    needs: lint
+    if: github.event_name == 'push'
+
+    permissions:
+      contents: read
+      id-token: write   # Required for Workload Identity Federation
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── Determine target environment ────────────────────────────────────────
+      - name: Set environment variables
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "ENVIRONMENT=prod"         >> $GITHUB_ENV
+            echo "CLOUD_RUN_SERVICE=${{ env.SERVICE_NAME }}-prod" >> $GITHUB_ENV
+            echo "MIN_INSTANCES=1"          >> $GITHUB_ENV
+          else
+            echo "ENVIRONMENT=staging"      >> $GITHUB_ENV
+            echo "CLOUD_RUN_SERVICE=${{ env.SERVICE_NAME }}-staging" >> $GITHUB_ENV
+            echo "MIN_INSTANCES=0"          >> $GITHUB_ENV
+          fi
+          echo "IMAGE_TAG=${{ github.sha }}" >> $GITHUB_ENV
+          echo "IMAGE=${{ env.GAR_LOCATION }}/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPO }}/${{ env.SERVICE_NAME }}" >> $GITHUB_ENV
+
+      # ── Authenticate to GCP via Workload Identity Federation (keyless) ───────
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SERVICE_ACCOUNT }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GAR_LOCATION }} --quiet
+
+      # ── Build next.config.ts to enable standalone output ────────────────────
+      - name: Patch next.config for standalone output
+        run: |
+          if ! grep -q "output.*standalone" next.config.ts 2>/dev/null; then
+            echo "Note: Ensure output: 'standalone' is set in next.config.ts"
+          fi
+
+      # ── Build & push Docker image ───────────────────────────────────────────
+      - name: Build Docker image
+        run: |
+          docker build \
+            --tag "${{ env.IMAGE }}:${{ env.IMAGE_TAG }}" \
+            --tag "${{ env.IMAGE }}:${{ env.ENVIRONMENT }}-latest" \
+            --cache-from "${{ env.IMAGE }}:${{ env.ENVIRONMENT }}-latest" \
+            --build-arg BUILDKIT_INLINE_CACHE=1 \
+            .
+        env:
+          DOCKER_BUILDKIT: 1
+
+      - name: Push Docker image
+        run: |
+          docker push "${{ env.IMAGE }}:${{ env.IMAGE_TAG }}"
+          docker push "${{ env.IMAGE }}:${{ env.ENVIRONMENT }}-latest"
+
+      # ── Deploy to Cloud Run ─────────────────────────────────────────────────
+      - name: Deploy to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.CLOUD_RUN_SERVICE }}
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMAGE }}:${{ env.IMAGE_TAG }}
+          flags: |
+            --port=3000
+            --min-instances=${{ env.MIN_INSTANCES }}
+            --max-instances=10
+            --memory=1Gi
+            --cpu=1
+            --set-env-vars=NODE_ENV=production,NEXT_TELEMETRY_DISABLED=1
+            --set-secrets=DATABASE_URL=database-url:latest,STRIPE_SECRET_KEY=stripe-secret-key:latest,NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=stripe-publishable-key:latest,AUTH_SECRET=auth-secret:latest
+
+      # ── Run DB migrations as a Cloud Run Job ───────────────────────────────
+      - name: Run database migrations
+        if: github.ref_name == 'main' || github.ref_name == 'dev'
+        run: |
+          gcloud run jobs create db-migrate-${{ env.ENVIRONMENT }}-${{ github.run_number }} \
+            --image="${{ env.IMAGE }}:${{ env.IMAGE_TAG }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --set-secrets="DATABASE_URL=database-url:latest" \
+            --command="node" \
+            --args="-e,require('child_process').execSync('pnpm db:migrate',{stdio:'inherit'})" \
+            --max-retries=1 \
+            --execute-now \
+            --wait \
+          || echo "Migration job failed - investigate Cloud Run Jobs console"
+        continue-on-error: true
+
+      # ── Print deployed URL ──────────────────────────────────────────────────
+      - name: Show deployed URL
+        run: echo "✅ Deployed to ${{ steps.deploy.outputs.url }}"

@@ -106,7 +106,7 @@ const sections: Section[] = [
   },
 ];
 
-export const Nithi AIPrivacyPolicy: React.FC = () => {
+export const NithiAIPrivacyPolicy: React.FC = () => {
   const [activeSection, setActiveSection] = useState<number | null>(null);
 
   return (
@@ -189,4 +189,4 @@ export const Nithi AIPrivacyPolicy: React.FC = () => {
   );
 };
 
-export default Nithi AIPrivacyPolicy;
+export default NithiAIPrivacyPolicy;

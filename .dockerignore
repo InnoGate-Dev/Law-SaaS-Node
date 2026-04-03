@@ -1,0 +1,13 @@
+# Dev dependencies and caches
+node_modules/
+.next/
+.pnpm-store/
+
+# Environment files - never build these into the image
+.env
+.env.*
+!.env.example
+
+# Editor and OS artifacts
+.DS_Store
+*.log

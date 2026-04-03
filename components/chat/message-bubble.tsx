@@ -36,7 +36,7 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
       {/* Bubble */}
       <div className={`max-w-[75%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
         <span className="text-xs text-muted-foreground px-1">
-          {isUser ? 'You' : 'LexLK'}
+          {isUser ? 'You' : 'Nithi AI'}
         </span>
         <div
           className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${

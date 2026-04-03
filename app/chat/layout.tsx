@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Chat – LexLK',
+  title: 'Chat – Nithi AI',
   description: 'Chat with your Sri Lankan legal AI assistant',
 };
 

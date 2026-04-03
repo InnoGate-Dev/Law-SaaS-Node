@@ -2,12 +2,14 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { MessageBubble, Message } from '@/components/chat/message-bubble';
 import { ChatInput } from '@/components/chat/chat-input';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { DisclaimerModal } from '@/components/disclaimer-modal';
 
 // Removed API_URL since we will use Next.js /api/chat directly
 
@@ -22,6 +24,16 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
+
+  const searchParams = useSearchParams();
+  const signup = searchParams.get('signup');
+
+  useEffect(() => {
+    if (signup === 'true') {
+      setIsDisclaimerOpen(true);
+    }
+  }, [signup]);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -234,7 +246,7 @@ export default function ChatPage() {
                   ...m,
                   content:
                     m.content ||
-                    '⚠️ Unable to connect to the LexLK backend. Please ensure the API server is running.',
+                    '⚠️ Unable to connect to the Nithi AI backend. Please ensure the API server is running.',
                 }
               : m
           ),
@@ -289,14 +301,14 @@ export default function ChatPage() {
           <div className="flex items-center gap-2">
             <Image
               src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-              alt="LexLK Logo"
+              alt="Nithi AI Logo"
               width={28}
               height={28}
               className="object-contain"
             />
             <div>
               <h1 className="text-sm font-semibold text-foreground leading-none">
-                {activeConv?.meta.title ?? 'LexLK'}
+                {activeConv?.meta.title ?? 'Nithi AI'}
               </h1>
               {!activeConv && (
                 <p className="text-[10px] text-muted-foreground mt-0.5">Sri Lanka Legal AI</p>
@@ -323,14 +335,14 @@ export default function ChatPage() {
                 <div className="size-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-5">
                   <Image
                     src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-                    alt="LexLK Logo"
+                    alt="Nithi AI Logo"
                     width={56}
                     height={56}
                     className="object-contain"
                   />
                 </div>
                 <h2 className="text-2xl font-bold text-foreground mb-2">
-                  Welcome to LexLK
+                  Welcome to Nithi AI
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
                   Your AI-powered assistant for Sri Lankan law. Ask me about statutes, case law, legal procedures, and more.
@@ -378,6 +390,11 @@ export default function ChatPage() {
           isStreaming={isStreaming}
         />
       </div>
+
+      <DisclaimerModal 
+        isOpen={isDisclaimerOpen} 
+        onClose={() => setIsDisclaimerOpen(false)} 
+      />
     </div>
   );
 }

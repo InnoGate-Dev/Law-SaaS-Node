@@ -35,7 +35,7 @@ export function ChatSidebar({
           <Scale className="size-4 text-amber-500" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-foreground">LexLK</p>
+          <p className="text-sm font-semibold text-foreground">Nithi AI</p>
           <p className="text-[10px] text-muted-foreground">Sri Lanka Legal AI</p>
         </div>
       </div>

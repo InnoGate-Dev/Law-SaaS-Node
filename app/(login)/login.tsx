@@ -35,7 +35,7 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
         <div className="flex justify-center">
           <Image
             src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-            alt="LexLK Logo"
+            alt="Nithi AI Logo"
             width={72}
             height={72}
             className="object-contain"
@@ -53,7 +53,7 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
           <input type="hidden" name="redirect" value={redirect || ""} />
           <input type="hidden" name="priceId" value={priceId || ""} />
           <input type="hidden" name="inviteId" value={inviteId || ""} />
-          
+
           {mode === "signup" && (
             <div>
               <Label
@@ -101,12 +101,24 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
           </div>
 
           <div>
-            <Label
-              htmlFor="password"
-              className="block text-sm font-medium text-foreground"
-            >
-              Password
-            </Label>
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="password"
+                className="block text-sm font-medium text-foreground"
+              >
+                Password
+              </Label>
+              {mode === "signin" && (
+                <div className="text-sm">
+                  <Link
+                    href="/forgetpassword"
+                    className="font-medium text-amber-600 hover:text-amber-500"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+              )}
+            </div>
             <div className="mt-1">
               <Input
                 id="password"
@@ -126,28 +138,51 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
           </div>
 
           {mode === "signup" && (
-            <div>
-              <Label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-foreground"
-              >
-                Confirm Password
-              </Label>
-              <div className="mt-1">
-                <Input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  defaultValue={state.confirmPassword as string}
-                  required
-                  minLength={8}
-                  maxLength={100}
-                  className="appearance-none rounded-full relative block w-full px-3 py-2 border border-border bg-background placeholder-muted-foreground text-foreground focus:outline-none focus:ring-amber-500 focus:border-amber-500 focus:z-10 sm:text-sm"
-                  placeholder="Confirm your password"
-                />
+            <>
+              <div>
+                <Label
+                  htmlFor="confirmPassword"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Confirm Password
+                </Label>
+                <div className="mt-1">
+                  <Input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    defaultValue={state.confirmPassword as string}
+                    required
+                    minLength={8}
+                    maxLength={100}
+                    className="appearance-none rounded-full relative block w-full px-3 py-2 border border-border bg-background placeholder-muted-foreground text-foreground focus:outline-none focus:ring-amber-500 focus:border-amber-500 focus:z-10 sm:text-sm"
+                    placeholder="Confirm your password"
+                  />
+                </div>
               </div>
-            </div>
+
+              <div className="flex items-start space-x-2">
+                <input
+                  id="agreedToTerms"
+                  name="agreedToTerms"
+                  type="checkbox"
+                  required
+                  title="Agree to terms and conditions"
+                  className="mt-1 h-4 w-4 rounded border-border bg-background text-amber-600 focus:ring-amber-500"
+                />
+                <Label
+                  htmlFor="agreedToTerms"
+                  className="text-xs text-muted-foreground leading-normal font-normal"
+                >
+                  I agree to the{" "}
+                  <Link href="/agreements/terms-of-service" className="text-amber-600 hover:underline" target="_blank">Terms of Service</Link>,{" "}
+                  <Link href="/agreements/privacy-policy" className="text-amber-600 hover:underline" target="_blank">Privacy Policy</Link>,{" "}
+                  <Link href="/agreements/user-agreement" className="text-amber-600 hover:underline" target="_blank">User Agreement</Link>, and{" "}
+                  <Link href="/agreements/disclaimer" className="text-amber-600 hover:underline" target="_blank">Disclaimer</Link>.
+                </Label>
+              </div>
+            </>
           )}
 
           {state?.error && (
@@ -201,6 +236,22 @@ export function Login({ mode = "signin" }: { mode?: "signin" | "signup" }) {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Legal Footer */}
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md text-center">
+        <p className="text-xs text-muted-foreground">
+          <Link href="/agreements/terms-of-service" className="hover:text-foreground transition-colors mx-1 underline underline-offset-2">Terms</Link>
+          <span className="text-border mx-1">|</span>
+          <Link href="/agreements/privacy-policy" className="hover:text-foreground transition-colors mx-1 underline underline-offset-2">Privacy</Link>
+          <span className="text-border mx-1">|</span>
+          <Link href="/agreements/user-agreement" className="hover:text-foreground transition-colors mx-1 underline underline-offset-2">User Agreement</Link>
+          <span className="text-border mx-1">|</span>
+          <Link href="/agreements/disclaimer" className="hover:text-foreground transition-colors mx-1 underline underline-offset-2">Disclaimer</Link>
+        </p>
+        <p className="mt-2 text-[10px] text-muted-foreground/60">
+          © {new Date().getFullYear()} Nithi AI. All rights reserved.
+        </p>
       </div>
     </div>
   );

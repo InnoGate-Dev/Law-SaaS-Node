@@ -34,7 +34,7 @@ const legalAreas = [
     name: "Constitutional Law",
     description: "Fundamental rights, state powers, and constitutional provisions",
     href: "/chat?q=" + encodeURIComponent("Explain Constitutional Law under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-2 lg:row-span-1",
     background: <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-bl-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
@@ -43,7 +43,7 @@ const legalAreas = [
     name: "Roman-Dutch Law",
     description: "Foundational common law covering property, contracts, and civil rights",
     href: "/chat?q=" + encodeURIComponent("Explain Roman-Dutch Law under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute inset-x-0 -top-10 h-32 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
@@ -52,7 +52,7 @@ const legalAreas = [
     name: "Civil Procedure Code",
     description: "Rules and processes governing civil court litigation and dispute resolution",
     href: "/chat?q=" + encodeURIComponent("Explain Civil Procedure Code under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
@@ -61,7 +61,7 @@ const legalAreas = [
     name: "Code of Criminal Procedure",
     description: "Legal procedures for criminal investigations, arrests, bail, and trials",
     href: "/chat?q=" + encodeURIComponent("Explain Code of Criminal Procedure under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-2 lg:row-span-1",
     background: <div className="absolute inset-y-0 right-0 w-1/2 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
@@ -70,7 +70,7 @@ const legalAreas = [
     name: "Evidence",
     description: "Rules governing the admissibility of facts, witness testimony, and legal proof",
     href: "/chat?q=" + encodeURIComponent("Explain Evidence under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-500/10 rounded-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
@@ -79,7 +79,7 @@ const legalAreas = [
     name: "Kandyan Law",
     description: "Customary personal laws of Kandyan Sinhalese on marriage, property & succession",
     href: "/chat?q=" + encodeURIComponent("Explain Kandyan Law under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute inset-x-0 -bottom-10 h-32 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
@@ -88,7 +88,7 @@ const legalAreas = [
     name: "Marriage & Divorce (Muslim)",
     description: "Legal framework for Muslim personal law, Quazi courts, and family matters",
     href: "/chat?q=" + encodeURIComponent("Explain Marriage & Divorce (Muslim) under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute bottom-0 right-0 w-32 h-32 bg-amber-500/10 rounded-tl-full blur-[20px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
@@ -97,7 +97,7 @@ const legalAreas = [
     name: "Penal Code",
     description: "Statutory definitions of criminal offences, liabilities, and punishments",
     href: "/chat?q=" + encodeURIComponent("Explain Penal Code under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-2 lg:row-span-1",
     background: <div className="absolute inset-y-0 left-0 w-1/2 bg-amber-500/5 blur-[20px] transition-all duration-300 group-hover:bg-amber-500/15" />
   },
@@ -106,7 +106,7 @@ const legalAreas = [
     name: "The Tesawalamai",
     description: "Customary laws of Jaffna inhabitants regarding property, succession, and obligations",
     href: "/chat?q=" + encodeURIComponent("Explain The Tesawalamai under Sri Lankan law"),
-    cta: "Ask LexLK",
+    cta: "Ask Nithi AI",
     className: "lg:col-span-1 lg:row-span-1",
     background: <div className="absolute inset-x-0 bottom-0 h-32 bg-amber-500/10 blur-[30px] transition-all duration-300 group-hover:bg-amber-500/20" />
   },
@@ -122,7 +122,7 @@ const steps = [
   {
     step: "02",
     title: "AI Analyses Sri Lankan Law",
-    desc: "LexLK searches through Sri Lankan statutes, case law and legal precedents in real time.",
+    desc: "Nithi AI searches through Sri Lankan statutes, case law and legal precedents in real time.",
     icon: BookOpen,
   },
   {
@@ -149,7 +149,7 @@ const features = [
   // {
   //   icon: Globe,
   //   title: "Bilingual Support",
-  //   desc: "Ask questions in Sinhala or English. LexLK understands and responds in your preferred language.",
+  //   desc: "Ask questions in Sinhala or English. Nithi AI understands and responds in your preferred language.",
   //   color: "yellow",
   // },
   {
@@ -167,7 +167,7 @@ const features = [
   {
     icon: Users,
     title: "For Everyone",
-    desc: "Whether you're a citizen, student, business owner or legal professional — LexLK speaks your language.",
+    desc: "Whether you're a citizen, student, business owner or legal professional — Nithi AI speaks your language.",
     color: "yellow",
   },
 ];
@@ -175,21 +175,21 @@ const features = [
 const testimonials = [
   {
     quote:
-      "I needed to understand my rights as a tenant being evicted. LexLK gave me a clear breakdown of the Rent Act provisions within seconds.",
+      "I needed to understand my rights as a tenant being evicted. Nithi AI gave me a clear breakdown of the Rent Act provisions within seconds.",
     name: "Priya S.",
     role: "Colombo, IT Professional",
     initials: "PS",
   },
   {
     quote:
-      "As a small business owner, I use LexLK to quickly check contract clauses and understand my obligations before signing agreements.",
+      "As a small business owner, I use Nithi AI to quickly check contract clauses and understand my obligations before signing agreements.",
     name: "Ranjith F.",
     role: "Kandy, Entrepreneur",
     initials: "RF",
   },
   {
     quote:
-      "We recommend LexLK to first-year law students to quickly look up case summaries and relevant statutory provisions.",
+      "We recommend Nithi AI to first-year law students to quickly look up case summaries and relevant statutory provisions.",
     name: "Dr. Nimali W.",
     role: "Lecturer, Faculty of Law",
     initials: "NW",
@@ -220,7 +220,7 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-8 shadow-sm">
             <Image
               src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-              alt="LexLK Logo"
+              alt="Nithi AI Logo"
               width={16}
               height={16}
               className="object-contain"
@@ -239,7 +239,7 @@ export default function HomePage() {
           </h1>
 
           <p className="mt-7 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            LexLK is your AI legal companion trained on Sri Lankan statutes,
+            Nithi AI is your AI legal companion trained on Sri Lankan statutes,
             case law, and legal procedures. Ask any question — get clear,
             accurate answers in seconds.
           </p>
@@ -301,7 +301,7 @@ export default function HomePage() {
               Simple Process
             </span>
             <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">
-              How LexLK Works
+              How Nithi AI Works
             </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
               Getting legal clarity on Sri Lankan law has never been easier.
@@ -349,13 +349,13 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-              Why LexLK
+              Why Nithi AI
             </span>
             <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground">
               Built for Sri Lankan Legal Needs
             </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
-              Unlike generic AI tools, LexLK is purpose-built on Sri Lankan law.
+              Unlike generic AI tools, Nithi AI is purpose-built on Sri Lankan law.
             </p>
           </div>
 
@@ -396,7 +396,7 @@ export default function HomePage() {
               Areas of Sri Lankan Law
             </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              LexLK is trained across the full spectrum of Sri Lankan statutes —
+              Nithi AI is trained across the full spectrum of Sri Lankan statutes —
               ask questions in any area below.
             </p>
           </div>
@@ -434,7 +434,7 @@ export default function HomePage() {
             <p className="text-sm text-muted-foreground mb-5">
               Don't see your legal area?{" "}
               <span className="font-medium text-foreground">
-                Just ask — LexLK can answer across all Sri Lankan statutes.
+                Just ask — Nithi AI can answer across all Sri Lankan statutes.
               </span>
             </p>
             <Link href="/chat">
@@ -491,7 +491,7 @@ export default function HomePage() {
             <span className="font-semibold text-foreground">
               Important Disclaimer:
             </span>{" "}
-            LexLK provides legal{" "}
+            Nithi AI provides legal{" "}
             <span className="font-medium">information</span>, not legal{" "}
             <span className="font-medium">advice</span>. The answers are for
             educational and informational purposes only. For specific legal
@@ -518,7 +518,7 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-6">
             <Image
               src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-              alt="LexLK Logo"
+              alt="Nithi AI Logo"
               width={16}
               height={16}
               className="object-contain"
@@ -529,7 +529,7 @@ export default function HomePage() {
             Ready for Legal Clarity?
           </h2>
           <p className="text-muted-foreground mb-10 text-lg max-w-xl mx-auto leading-relaxed">
-            Join thousands of Sri Lankans who use LexLK to understand their
+            Join thousands of Sri Lankans who use Nithi AI to understand their
             legal rights, obligations, and options — without the expensive
             consultation fee.
           </p>
@@ -539,7 +539,7 @@ export default function HomePage() {
                 size="lg"
                 className="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold rounded-full px-10 gap-2 text-base shadow-lg shadow-amber-500/25 hover:scale-[1.02] transition-all"
               >
-                Start Chatting with LexLK
+                Start Chatting with Nithi AI
                 <ArrowRight className="size-5" />
               </Button>
             </Link>

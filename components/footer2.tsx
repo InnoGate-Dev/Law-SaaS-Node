@@ -27,7 +27,7 @@ const Footer2 = ({
       title: "Product",
       links: [
         { text: "Home", url: "/" },
-        { text: "Chat with LexLK", url: "/chat" },
+        { text: "Chat with Nithi AI", url: "/chat" },
        // { text: "Pricing", url: "/pricing" },
       ],
     },
@@ -59,11 +59,12 @@ const Footer2 = ({
     //   ],
     // },
   ],
-  copyright = `© ${new Date().getFullYear()} LexLK. All rights reserved.`,
+  copyright = `© ${new Date().getFullYear()} Nithi AI. All rights reserved.`,
   bottomLinks = [
-    { text: "Terms of Service", url: "#" },
-    { text: "Privacy Policy", url: "#" },
-    { text: "Disclaimer", url: "#" },
+    { text: "Terms of Service", url: "/agreements/terms-of-service" },
+    { text: "Privacy Policy", url: "/agreements/privacy-policy" },
+    { text: "User Agreement", url: "/agreements/user-agreement" },
+    { text: "Disclaimer", url: "/agreements/disclaimer" },
   ],
 }: Footer2Props) => {
   return (
@@ -75,12 +76,12 @@ const Footer2 = ({
             <Link href="/" className="flex items-center gap-2 mb-4">
               <Image
                 src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-                alt="LexLK Logo"
+                alt="Nithi AI Logo"
                 width={32}
                 height={32}
                 className="object-contain"
               />
-              <span className="text-lg font-extrabold text-foreground">LexLK</span>
+              <span className="text-lg font-extrabold text-foreground">Nithi AI</span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-56">
               AI-powered legal assistant trained on Sri Lankan law. Making legal information accessible for everyone.

@@ -17,12 +17,12 @@ function Header() {
         <Link href="/" className="flex items-center gap-2">
           <Image
             src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-            alt="LexLK Logo"
+            alt="Nithi AI Logo"
             width={32}
             height={32}
             className="object-contain"
           />
-          <span className="text-base font-bold text-foreground">LexLK</span>
+          <span className="text-base font-bold text-foreground">Nithi AI</span>
         </Link>
         <div className="flex items-center space-x-3">
           {/* Note: ThemeToggle is now inside the UserMenu for cleaner UI near auth items, but we can keep it here for guests */}

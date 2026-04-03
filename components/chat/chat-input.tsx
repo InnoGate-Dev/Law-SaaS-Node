@@ -49,7 +49,7 @@ export function ChatInput({
             }}
             onKeyDown={handleKeyDown}
             disabled={isStreaming || disabled}
-            placeholder="Ask LexLK about Sri Lankan law, cases, acts…"
+            placeholder="Ask Nithi AI about Sri Lankan law, cases, acts…"
             rows={1}
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none outline-none leading-relaxed max-h-[200px] overflow-y-auto py-0.5 disabled:opacity-50"
           />
@@ -79,7 +79,7 @@ export function ChatInput({
           Press Enter to send · Shift+Enter for new line
         </p>
         <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
-          LexLK provides legal information only.Not a substitute for professional advice. Remember that AI can make mistakes
+          Nithi AI provides legal information only.Not a substitute for professional advice. Remember that AI can make mistakes
         </p>
       </div>
     </div>

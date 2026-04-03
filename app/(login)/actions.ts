@@ -1,6 +1,7 @@
 'use server';
 
 import { z } from 'zod';
+import crypto from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/drizzle';
 import {
@@ -14,7 +15,9 @@ import {
   type NewTeamMember,
   type NewActivityLog,
   ActivityType,
-  invitations
+  invitations,
+  passwordResetTokens,
+  type NewPasswordResetToken
 } from '@/lib/db/schema';
 import { comparePasswords, hashPassword, setSession } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
@@ -106,6 +109,9 @@ const signUpSchema = z
     email: z.string().email(),
     password: z.string().min(8),
     confirmPassword: z.string().min(8),
+    agreedToTerms: z.boolean().or(z.string().transform((v) => v === 'on')).refine((v) => v === true, {
+      message: 'You must agree to the terms and conditions',
+    }),
     inviteId: z.string().optional()
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -229,7 +235,7 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
     return createCheckoutSession({ team: createdTeam, priceId });
   }
 
-  redirect('/chat');
+  redirect('/chat?signup=true');
 });
 
 export async function signOut() {
@@ -466,5 +472,85 @@ export const inviteTeamMember = validatedActionWithUser(
     // await sendInvitationEmail(email, userWithTeam.team.name, role)
 
     return { success: 'Invitation sent successfully' };
+  }
+);
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Invalid email address')
+});
+
+export const forgotPassword = validatedAction(
+  forgotPasswordSchema,
+  async (data) => {
+    const { email } = data;
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (!user) {
+      // Return success even if user not found to prevent email enumeration
+      return { success: 'If an account exists with that email, a reset link has been sent.' };
+    }
+
+    const token = Buffer.from(crypto.webcrypto.getRandomValues(new Uint8Array(32))).toString('hex');
+    const expiresAt = new Date(Date.now() + 3600000); // 1 hour from now
+
+    await db.insert(passwordResetTokens).values({
+      userId: user.id,
+      token,
+      expiresAt
+    });
+
+    // In a real app, send an email here. For now, log the link.
+    const resetLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
+    console.log(`Password reset link for ${email}: ${resetLink}`);
+
+    return { success: 'If an account exists with that email, a reset link has been sent.' };
+  }
+);
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string(),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().min(8)
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword']
+  });
+
+export const resetPassword = validatedAction(
+  resetPasswordSchema,
+  async (data) => {
+    const { token, password } = data;
+
+    const [resetToken] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(eq(passwordResetTokens.token, token))
+      .limit(1);
+
+    if (!resetToken || resetToken.expiresAt < new Date()) {
+      return { error: 'Invalid or expired reset token.' };
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({ passwordHash })
+        .where(eq(users.id, resetToken.userId));
+
+      await tx
+        .delete(passwordResetTokens)
+        .where(eq(passwordResetTokens.id, resetToken.id));
+    });
+
+    return { success: 'Password reset successfully. You can now sign in.' };
   }
 );

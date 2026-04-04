@@ -50,7 +50,7 @@ export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
       setTimeout(() => {
         setIsSubmitted(false);
         if (onClose) onClose();
-      }, 1000);
+      }, 1500);
     } catch (error) {
       console.error('EmailJS Error:', error);
       alert('Failed to send message. Please check your connection or try again later.');

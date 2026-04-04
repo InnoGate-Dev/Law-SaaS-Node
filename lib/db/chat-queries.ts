@@ -5,7 +5,7 @@
 
 import { db } from "./drizzle"; // already exists in starter
 import { conversations, messages } from "./schema";
-import { eq, asc, desc } from "drizzle-orm";
+import { eq, asc, desc, and } from "drizzle-orm";
 
 // ----------------------------------------------------------
 // CONVERSATIONS
@@ -40,8 +40,7 @@ export async function updateConversationTitle(id: string, title: string) {
 /** Delete a conversation (cascades to messages automatically) */
 export async function deleteConversation(id: string, userId: number) {
   // userId check ensures a user can only delete their own conversations
-  await db.delete(conversations).where(eq(conversations.id, id));
-  // Note: add .and(eq(conversations.userId, userId)) for extra safety
+  await db.delete(conversations).where(and(eq(conversations.id, id), eq(conversations.userId, userId)));
 }
 
 // ----------------------------------------------------------

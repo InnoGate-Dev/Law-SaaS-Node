@@ -105,9 +105,17 @@ export default function ChatPage() {
     return id;
   }
 
-  function deleteConversation(id: string) {
+  async function deleteConversation(id: string) {
     setConversations((prev) => prev.filter((c) => c.meta.id !== id));
     if (activeId === id) setActiveId(null);
+
+    try {
+      await fetch(`/api/chat/conversations?conversationId=${id}`, {
+        method: 'DELETE',
+      });
+    } catch (err) {
+      console.error('Failed to delete conversation', err);
+    }
   }
 
   function updateConversation(

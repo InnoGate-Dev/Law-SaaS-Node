@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -27,6 +30,8 @@ import { Faq1 } from "@/components/faq1";
 import { Footer2 } from "@/components/footer2";
 import { Particles } from "@/components/ui/particles";
 import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
+import FeedbackPopup from "./contact/feedback";
+import ContactUs from "./contact/contactus";
 
 const legalAreas = [
   {
@@ -204,6 +209,9 @@ const stats = [
 ];
 
 export default function HomePage() {
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+
   return (
     <main className="flex-1 overflow-hidden">
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
@@ -532,34 +540,36 @@ export default function HomePage() {
           {/* Contact cards */}
           <div className="grid sm:grid-cols-3 gap-6 mb-12">
             {/* Email */}
-            <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
+            <div onClick={() => setEmailModalOpen(true)} className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
               <div className="size-12 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors">
                 <MessageSquare className="size-6 text-amber-500" />
               </div>
               <h3 className="font-bold text-foreground mb-1">Email Us</h3>
               <p className="text-xs text-muted-foreground mb-3">For general inquiries &amp; support</p>
-              <a
-                href="mailto:hello@nithi.ai"
-                className="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline"
-              >
-                hello@nithi.ai
-              </a>
             </div>
 
             {/* Legal Feedback */}
-            <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
+            <div onClick={() => setFeedbackModalOpen(true)} className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
               <div className="size-12 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors">
                 <Scale className="size-6 text-amber-500" />
               </div>
               <h3 className="font-bold text-foreground mb-1">Legal Feedback</h3>
               <p className="text-xs text-muted-foreground mb-3">Report inaccurate legal information</p>
-              <a
-                href="mailto:legal@nithi.ai"
-                className="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline"
-              >
-                legal@nithi.ai
-              </a>
             </div>
+
+            {emailModalOpen && (
+              <ContactUs
+                isOpen={emailModalOpen}
+                onClose={() => setEmailModalOpen(false)}
+              />
+            )}
+
+            {feedbackModalOpen && (
+              <FeedbackPopup
+                isOpen={feedbackModalOpen}
+                onClose={() => setFeedbackModalOpen(false)}
+              />
+            )}
 
             {/* Try the AI */}
             <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">

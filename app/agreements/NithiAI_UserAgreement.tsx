@@ -4,7 +4,9 @@ import React, { useState } from "react";
 
 type SectionItem = { label?: string; description?: string; text?: string };
 
-const sections = [
+type Section = { id: number; title: string; content?: string; items?: SectionItem[] };
+
+const sections: Section[] = [
   {
     id: 1,
     title: "Introduction & Identity",

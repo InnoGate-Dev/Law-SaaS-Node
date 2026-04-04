@@ -40,6 +40,15 @@ export function ChatSidebar({
         </div>
       </div>
 
+      <div className="px-3 py-3">
+        <Button
+          onClick={onNew}
+          className="w-full bg-amber-100 hover:bg-amber-100 text-slate-900 font-semibold text-sm gap-2 rounded-xl h-9 transition-all"
+        >
+         
+          Request New Feature or suggestion for improvements
+        </Button>
+      </div>
       {/* New Chat */}
       <div className="px-3 py-3">
         <Button

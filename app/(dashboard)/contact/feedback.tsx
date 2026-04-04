@@ -5,8 +5,23 @@ import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function FeedbackPopup() {
-  const [isOpen, setIsOpen] = useState(false);
+interface FeedbackPopupProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function FeedbackPopup({ isOpen: propIsOpen, onClose }: FeedbackPopupProps = {}) {
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  
+  const isOpen = propIsOpen !== undefined ? propIsOpen : internalIsOpen;
+  
+  const setIsOpen = (value: boolean) => {
+    setInternalIsOpen(value);
+    if (!value && onClose) {
+      onClose();
+    }
+  };
+
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [feedback, setFeedback] = useState('');

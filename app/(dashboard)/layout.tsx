@@ -33,14 +33,12 @@ function Header() {
   );
 }
 
-import FeedbackPopup from './contact/feedback';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <section className="flex flex-col min-h-screen bg-background">
       <Header />
       {children}
-      <FeedbackPopup />
     </section>
   );
 }

@@ -2,11 +2,17 @@
 
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Send, Mail, MapPin, Phone } from 'lucide-react';
+import Image from 'next/image';
+import { Send, Mail, MapPin, Phone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-export default function ContactUs() {
+interface ContactUsProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -33,64 +39,34 @@ export default function ContactUs() {
     setTimeout(() => setIsSubmitted(false), 5000);
   };
 
+  if (isOpen === false) return null;
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-gray-50 flex items-center justify-center p-4 py-12 dark:bg-gray-950">
-      <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10">
+    <div className={onClose ? "fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" : "min-h-[calc(100vh-4rem)] bg-gray-50 flex items-center justify-center p-4 py-12 dark:bg-gray-950"}>
+      <div className="relative max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-gray-950 rounded-3xl overflow-hidden shadow-2xl">
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 z-10 p-2 bg-gray-100/80 hover:bg-gray-200 dark:bg-gray-800/80 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 hover:text-gray-900 border border-transparent hover:border-gray-300 backdrop-blur-md"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
         
-        {/* Left Side: Contact Information */}
+        {/* Left Side: Contact Form & Info */}
         <motion.div
           initial={{ opacity: 0, x: -50 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col justify-center space-y-8"
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className={onClose ? "bg-white dark:bg-gray-900 shadow-xl p-8 lg:p-12 flex flex-col justify-center border-r border-gray-100 dark:border-gray-800" : "bg-white dark:bg-gray-900 shadow-xl p-8 lg:p-12 flex flex-col justify-center border-r border-gray-100 dark:border-gray-800"}
         >
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white mb-4">Get in Touch</h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400">
+            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
               Have questions or need assistance? Our team is here to help. Reach out to us and we'll get back to you as soon as possible.
             </p>
           </div>
-
-          <div className="space-y-6">
-            <motion.div whileHover={{ scale: 1.02 }} className="flex items-start space-x-4 p-4 rounded-xl bg-white/50 dark:bg-gray-900/50 hover:bg-white dark:hover:bg-gray-900 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-800">
-               <div className="bg-orange-100 dark:bg-orange-900/30 p-3 rounded-full shrink-0">
-                 <Mail className="w-6 h-6 text-orange-600 dark:text-orange-500" />
-               </div>
-               <div>
-                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Email Us</h3>
-                 <p className="text-gray-600 dark:text-gray-400 mt-1">support@nithiai.com</p>
-               </div>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.02 }} className="flex items-start space-x-4 p-4 rounded-xl bg-white/50 dark:bg-gray-900/50 hover:bg-white dark:hover:bg-gray-900 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-800">
-               <div className="bg-orange-100 dark:bg-orange-900/30 p-3 rounded-full shrink-0">
-                 <Phone className="w-6 h-6 text-orange-600 dark:text-orange-500" />
-               </div>
-               <div>
-                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Call Us</h3>
-                 <p className="text-gray-600 dark:text-gray-400 mt-1">+1 (555) 123-4567</p>
-               </div>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.02 }} className="flex items-start space-x-4 p-4 rounded-xl bg-white/50 dark:bg-gray-900/50 hover:bg-white dark:hover:bg-gray-900 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-800">
-               <div className="bg-orange-100 dark:bg-orange-900/30 p-3 rounded-full shrink-0">
-                 <MapPin className="w-6 h-6 text-orange-600 dark:text-orange-500" />
-               </div>
-               <div>
-                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Visit Us</h3>
-                 <p className="text-gray-600 dark:text-gray-400 mt-1">123 Legal Avenue, Suite 100<br/>San Francisco, CA 94105</p>
-               </div>
-            </motion.div>
-          </div>
-        </motion.div>
-
-        {/* Right Side: Contact Form */}
-        <motion.div
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-8 border border-gray-100 dark:border-gray-800"
-        >
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2.5">
@@ -169,6 +145,22 @@ export default function ContactUs() {
               )}
             </Button>
           </form>
+        </motion.div>
+
+        {/* Right Side: Image */}
+        <motion.div
+          initial={{ opacity: 0, x: 50 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="relative hidden lg:block bg-gray-50 dark:bg-gray-900"
+        >
+          <Image 
+            src="/Judicial-Interest-rates-1024x491-1.png"
+            alt="Judicial Interest Rates"
+            width={1024}
+            height={491}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
         </motion.div>
       </div>
     </div>

@@ -118,7 +118,7 @@ export default function FeatureRequestModal({ isOpen, onClose }: FeatureRequestM
                   <Lightbulb className="w-5 h-5 text-orange-600 dark:text-orange-500" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-900 dark:text-white">Share Your Ideas</h3>
+                  <h3 className="font-bold text-gray-900 dark:text-white">Do you have any suggestions?</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">We'd love to hear your suggestions</p>
                 </div>
               </div>

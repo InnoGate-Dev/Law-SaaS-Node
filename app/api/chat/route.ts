@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser, getTeamForUser } from "@/lib/db/queries";
 import {
   createConversation,
+  getConversation,
   saveMessage,
   getNextSeq,
   getChatHistoryForAgent,
@@ -48,6 +49,16 @@ export async function POST(request: NextRequest) {
   }
 
   let conversationId = existingId;
+
+  // Validate that the conversation actually exists in the DB if an ID was provided.
+  // This prevents foreign key violations if the client sends a temp/deleted UUID.
+  if (conversationId) {
+    const exists = await getConversation(conversationId);
+    if (!exists) {
+      conversationId = null;
+    }
+  }
+
   if (!conversationId) {
     const conversation = await createConversation(user.id);
     conversationId = conversation.id;
@@ -127,11 +138,16 @@ export async function POST(request: NextRequest) {
   }
 
   let assistantContent = "";
+  const decoder = new TextDecoder();
+  let lineBuffer = "";
 
   const transformStream = new TransformStream({
     transform(chunk, controller) {
-      const text = new TextDecoder().decode(chunk);
-      const lines = text.split("\n");
+      // Decode with stream: true to handle characters split across chunks
+      const text = decoder.decode(chunk, { stream: true });
+      const lines = (lineBuffer + text).split("\n");
+      // The last element is either an empty string (if ended with \n) or a partial line
+      lineBuffer = lines.pop() || "";
 
       for (const line of lines) {
         if (line.startsWith("data: ")) {
@@ -152,6 +168,25 @@ export async function POST(request: NextRequest) {
       controller.enqueue(chunk);
     },
     async flush() {
+      // Final decode to get any remaining characters
+      const remaining = decoder.decode();
+      if (remaining || lineBuffer) {
+        const lines = (lineBuffer + remaining).split("\n");
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const dataStr = line.slice(6).trim();
+            if (dataStr && dataStr !== "[DONE]") {
+              try {
+                const parsed = JSON.parse(dataStr);
+                if (parsed.type === "token" && parsed.content) {
+                  assistantContent += parsed.content;
+                }
+              } catch (e) {}
+            }
+          }
+        }
+      }
+
       // Stream is done, save the final assistant message
       if (assistantContent) {
         await saveMessage({

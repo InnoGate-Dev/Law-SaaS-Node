@@ -32,6 +32,16 @@ export async function createConversation(
   return conversation;
 }
 
+/** Get a single conversation by ID */
+export async function getConversation(id: string) {
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, id))
+    .limit(1);
+  return conversation || null;
+}
+
 /** Update conversation title (auto-generate from first message) */
 export async function updateConversationTitle(id: string, title: string) {
   await db.update(conversations).set({ title }).where(eq(conversations.id, id));

@@ -133,8 +133,15 @@ export default function ChatPage() {
 
     let convId = activeId;
     let isNew = false;
-    if (!convId) {
-      convId = createNewConversation();
+
+    // Check if the current conversation is a fresh client-side one
+    const currentConv = conversations.find((c) => c.meta.id === convId);
+    const isTemp = currentConv?.meta.title === 'New Conversation' && currentConv.messages.length <= 2; // user + assistant placeholder
+
+    if (!convId || isTemp) {
+      if (!convId) {
+        convId = createNewConversation();
+      }
       isNew = true;
     }
 

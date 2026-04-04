@@ -136,12 +136,12 @@ export function UserMenu({ showName = false }: UserMenuProps) {
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
+        {/* <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
           <Link href="/pricing" className="flex w-full items-center">
             <CreditCard className="mr-2 size-4" />
             <span>Pricing</span>
           </Link>
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
 
         <DropdownMenuSeparator />
 

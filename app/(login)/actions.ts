@@ -506,7 +506,8 @@ export const forgotPassword = validatedAction(
     });
 
     // In a real app, send an email here. For now, log the link.
-    const resetLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BASE_URL || 'http://localhost:3000';
+    const resetLink = `${baseUrl}/reset-password?token=${token}`;
     console.log(`Password reset link for ${email}: ${resetLink}`);
 
     return { success: 'If an account exists with that email, a reset link has been sent.' };
@@ -583,10 +584,11 @@ export async function requestPasswordReset(formData: FormData) {
     expiresAt,
   });
 
-  const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password?token=${token}`;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BASE_URL || 'http://localhost:3000';
+  const resetUrl = `${baseUrl}/reset-password?token=${token}`;
 
   await resend.emails.send({
-    from: 'noreply@yourdomain.com',
+    from: 'noreply@nithiai.lk',
     to: email,
     subject: 'Reset your password',
     html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. Link expires in 1 hour.</p>`,

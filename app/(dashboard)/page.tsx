@@ -512,49 +512,75 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── CTA ───────────────────────────────────────────────────────────── */}
-      <section className="py-28 bg-gradient-to-br from-amber-500/10 via-background to-orange-500/5 border-t border-border">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-6">
-            <Image
-              src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-              alt="Nithi AI Logo"
-              width={16}
-              height={16}
-              className="object-contain"
-            />{" "}
-            Start for Free
+      {/* ── CONTACT US ────────────────────────────────────────────────────── */}
+      <section id="contact" className="py-28 bg-gradient-to-br from-amber-500/10 via-background to-orange-500/5 border-t border-border">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center mb-14">
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              Get In Touch
+            </span>
+            <h2 className="mt-3 text-4xl sm:text-5xl font-extrabold text-foreground leading-tight">
+              Contact Us
+            </h2>
+            <p className="mt-4 text-muted-foreground text-lg max-w-xl mx-auto leading-relaxed">
+              Have a question, feedback, or a business inquiry? We'd love to
+              hear from you. Our team typically responds within one business day.
+            </p>
           </div>
-          <h2 className="text-4xl sm:text-5xl font-extrabold text-foreground mb-5 leading-tight">
-            Ready for Legal Clarity?
-          </h2>
-          <p className="text-muted-foreground mb-10 text-lg max-w-xl mx-auto leading-relaxed">
-            Join thousands of Sri Lankans who use Nithi AI to understand their
-            legal rights, obligations, and options — without the expensive
-            consultation fee.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/chat">
-              <Button
-                size="lg"
-                className="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold rounded-full px-10 gap-2 text-base shadow-lg shadow-amber-500/25 hover:scale-[1.02] transition-all"
+
+          {/* Contact cards */}
+          <div className="grid sm:grid-cols-3 gap-6 mb-12">
+            {/* Email */}
+            <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
+              <div className="size-12 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors">
+                <MessageSquare className="size-6 text-amber-500" />
+              </div>
+              <h3 className="font-bold text-foreground mb-1">Email Us</h3>
+              <p className="text-xs text-muted-foreground mb-3">For general inquiries &amp; support</p>
+              <a
+                href="mailto:hello@nithi.ai"
+                className="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline"
               >
-                Start Chatting with Nithi AI
-                <ArrowRight className="size-5" />
-              </Button>
-            </Link>
-            {/*<Link href="/pricing">
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-base rounded-full px-8 border-border text-foreground hover:bg-muted"
+                hello@nithi.ai
+              </a>
+            </div>
+
+            {/* Legal Feedback */}
+            <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
+              <div className="size-12 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors">
+                <Scale className="size-6 text-amber-500" />
+              </div>
+              <h3 className="font-bold text-foreground mb-1">Legal Feedback</h3>
+              <p className="text-xs text-muted-foreground mb-3">Report inaccurate legal information</p>
+              <a
+                href="mailto:legal@nithi.ai"
+                className="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline"
               >
-                View Pricing
-              </Button>
-            </Link>*/}
+                legal@nithi.ai
+              </a>
+            </div>
+
+            {/* Try the AI */}
+            <div className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300">
+              <div className="size-12 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors">
+                <Gavel className="size-6 text-amber-500" />
+              </div>
+              <h3 className="font-bold text-foreground mb-1">Ask a Question</h3>
+              <p className="text-xs text-muted-foreground mb-3">Get instant answers from Nithi AI</p>
+              <Link
+                href="/chat"
+                className="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+              >
+                Open Chat →
+              </Link>
+            </div>
           </div>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Free plan available · No credit card required
+
+          {/* Bottom note */}
+          <p className="text-center text-xs text-muted-foreground">
+            We are a small team passionate about making Sri Lankan law accessible to everyone.
+            Your feedback helps us improve Nithi AI every day.
           </p>
         </div>
       </section>

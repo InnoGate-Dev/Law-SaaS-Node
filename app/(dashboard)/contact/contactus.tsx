@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'motion/react';
 import Image from 'next/image';
 import { Send, Mail, MapPin, Phone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import emailjs from '@emailjs/browser';
 
 interface ContactUsProps {
   isOpen?: boolean;
@@ -13,6 +14,7 @@ interface ContactUsProps {
 }
 
 export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
+  const form = useRef<HTMLFormElement>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -30,13 +32,30 @@ export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.current) return;
+
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsSubmitting(false);
-    setIsSubmitted(true);
-    setFormData({ name: '', email: '', subject: '', message: '' });
-    setTimeout(() => setIsSubmitted(false), 5000);
+    
+    try {
+      await emailjs.sendForm(
+        process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+        process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+        form.current,
+        process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY!
+      );
+      
+      setIsSubmitting(false);
+      setIsSubmitted(true);
+      setFormData({ name: '', email: '', subject: '', message: '' });
+      setTimeout(() => {
+        setIsSubmitted(false);
+        if (onClose) onClose();
+      }, 1000);
+    } catch (error) {
+      console.error('EmailJS Error:', error);
+      alert('Failed to send message. Please check your connection or try again later.');
+      setIsSubmitting(false);
+    }
   };
 
   if (isOpen === false) return null;
@@ -67,7 +86,7 @@ export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
               Have questions or need assistance? Our team is here to help. Reach out to us and we'll get back to you as soon as possible.
             </p>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form ref={form} onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2.5">
                 <label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</label>

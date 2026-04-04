@@ -2,7 +2,8 @@
 
 import { z } from 'zod';
 import crypto from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
+import { Resend } from 'resend';
 import { db } from '@/lib/db/drizzle';
 import {
   User,
@@ -554,3 +555,42 @@ export const resetPassword = validatedAction(
     return { success: 'Password reset successfully. You can now sign in.' };
   }
 );
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+// ── Action: Request reset (sends email via Resend) ───────────────
+export async function requestPasswordReset(formData: FormData) {
+  const email = formData.get('email') as string;
+
+  const user = await db.query.users.findFirst({
+    where: eq(users.email, email),
+  });
+
+  // Always return success to prevent email enumeration
+  if (!user) return { success: true };
+
+  // Generate a secure token
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60); // 1 hour
+
+  // Delete any existing tokens for this user
+  await db.delete(passwordResetTokens)
+    .where(eq(passwordResetTokens.userId, user.id));
+
+  await db.insert(passwordResetTokens).values({
+    userId: user.id,
+    token,
+    expiresAt,
+  });
+
+  const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password?token=${token}`;
+
+  await resend.emails.send({
+    from: 'noreply@yourdomain.com',
+    to: email,
+    subject: 'Reset your password',
+    html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. Link expires in 1 hour.</p>`,
+  });
+
+  return { success: true };
+}

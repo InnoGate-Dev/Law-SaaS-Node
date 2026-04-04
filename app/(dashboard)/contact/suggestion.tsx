@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Lightbulb, X, Send, CheckCircle, HelpCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { submitSuggestion } from './actions';
 
 interface FormData {
   title: string;
@@ -49,19 +50,36 @@ export default function FeatureRequestModal({ isOpen, onClose }: FeatureRequestM
     if (!validate()) return;
     
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise((res) => setTimeout(res, 1500));
-    setIsSubmitting(false);
-    setIsSubmitted(true);
     
-    // Reset form after a delay
-    setTimeout(() => {
-      handleClose();
+    try {
+      const data = new FormData();
+      data.append('title', formData.title);
+      data.append('description', formData.description);
+      
+      const result = await submitSuggestion({}, data);
+      
+      if (result.error) {
+        setErrors({ title: result.error });
+        setIsSubmitting(false);
+        return;
+      }
+
+      setIsSubmitting(false);
+      setIsSubmitted(true);
+      
+      // Reset form after a delay
       setTimeout(() => {
-        setIsSubmitted(false);
-        setFormData(initialFormData);
-      }, 300);
-    }, 2500);
+        handleClose();
+        setTimeout(() => {
+          setIsSubmitted(false);
+          setFormData(initialFormData);
+        }, 300);
+      }, 2500);
+    } catch (error) {
+      console.error('Submission error:', error);
+      setErrors({ title: 'An unexpected error occurred. Please try again.' });
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {

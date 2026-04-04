@@ -141,9 +141,9 @@ export default function FeatureRequestModal({ isOpen, onClose }: FeatureRequestM
                   <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-6">
                     <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-500" />
                   </div>
-                  <h4 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Request Submitted!</h4>
+                  <h4 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Suggestion Submitted!</h4>
                   <p className="text-gray-500 dark:text-gray-400 max-w-xs">
-                    Thank you for your valuable feedback. We'll review your request shortly.
+                    Thank you for your valuable feedback. We'll review your suggestion shortly.
                   </p>
                 </motion.div>
               ) : (

@@ -1,8 +1,9 @@
 import { desc, and, eq, isNull } from 'drizzle-orm';
 import { db } from './drizzle';
-import { activityLogs, teamMembers, teams, users, suggestions } from './schema';
+import { activityLogs, teamMembers, teams, users, suggestions, feedbacks } from './schema';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth/session';
+import { NewFeedback } from './schema';
 
 export async function getUser() {
   const sessionCookie = (await cookies()).get('session');
@@ -157,4 +158,8 @@ export async function createSuggestion(data: {
   description: string;
 }) {
   await db.insert(suggestions).values(data);
+}
+
+export async function createFeedback(data: NewFeedback) {
+  await db.insert(feedbacks).values(data);
 }

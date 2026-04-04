@@ -62,7 +62,7 @@ export default function ContactUs({ isOpen, onClose }: ContactUsProps = {}) {
           className={onClose ? "bg-white dark:bg-gray-900 shadow-xl p-8 lg:p-12 flex flex-col justify-center border-r border-gray-100 dark:border-gray-800" : "bg-white dark:bg-gray-900 shadow-xl p-8 lg:p-12 flex flex-col justify-center border-r border-gray-100 dark:border-gray-800"}
         >
           <div>
-            <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white mb-4">Get in Touch</h1>
+            <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white mb-4">Contact Us</h1>
             <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
               Have questions or need assistance? Our team is here to help. Reach out to us and we'll get back to you as soon as possible.
             </p>

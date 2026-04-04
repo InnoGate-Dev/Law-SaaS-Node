@@ -4,75 +4,78 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { submitFeedback } from './actions';
 
 interface FeedbackPopupProps {
-  isOpen?: boolean;
-  onClose?: () => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-export default function FeedbackPopup({ isOpen: propIsOpen, onClose }: FeedbackPopupProps = {}) {
-  const [internalIsOpen, setInternalIsOpen] = useState(false);
-  
-  const isOpen = propIsOpen !== undefined ? propIsOpen : internalIsOpen;
-  
-  const setIsOpen = (value: boolean) => {
-    setInternalIsOpen(value);
-    if (!value && onClose) {
-      onClose();
-    }
-  };
-
+export default function FeedbackPopup({ isOpen, onClose }: FeedbackPopupProps) {
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rating && !feedback.trim()) return;
+    if (!rating) {
+      setError('Please select a rating.');
+      return;
+    }
     
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSubmitting(false);
-    setIsSubmitted(true);
-    
-    // Auto close after showing success
-    setTimeout(() => {
-      setIsOpen(false);
-      // Reset state for next time
+    setError(null);
+
+    try {
+      const data = new FormData();
+      data.append('rating', rating.toString());
+      data.append('feedback', feedback);
+
+      const result = await submitFeedback({}, data);
+
+      if (result.error) {
+        setError(result.error);
+        setIsSubmitting(false);
+        return;
+      }
+
+      setIsSubmitting(false);
+      setIsSubmitted(true);
+      
+      // Auto close after showing success
       setTimeout(() => {
-        setIsSubmitted(false);
-        setRating(0);
-        setFeedback('');
-      }, 300);
-    }, 2500);
+        onClose();
+        // Reset state for next time
+        setTimeout(() => {
+          setIsSubmitted(false);
+          setRating(0);
+          setFeedback('');
+          setError(null);
+        }, 300);
+      }, 2500);
+    } catch (err) {
+      console.error('Feedback submission error:', err);
+      setError('An unexpected error occurred. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <>
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-50 p-4 bg-orange-600 text-white rounded-full shadow-xl shadow-orange-600/30 hover:bg-orange-700 transition-colors flex items-center justify-center group outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-orange-600"
-          >
-            <MessageSquare className="w-6 h-6" />
-            <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:ml-3 transition-all duration-300 ease-in-out font-medium">
-              Feedback
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {isOpen && (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop for mobile or to prevent interaction */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[2px] lg:bg-transparent lg:backdrop-blur-none"
+          />
+          
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -86,7 +89,7 @@ export default function FeedbackPopup({ isOpen: propIsOpen, onClose }: FeedbackP
                 Give Feedback
               </h3>
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={onClose}
                 aria-label="Close"
                 className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors rounded-full p-1 hover:bg-white dark:hover:bg-gray-800 outline-none"
               >
@@ -105,12 +108,17 @@ export default function FeedbackPopup({ isOpen: propIsOpen, onClose }: FeedbackP
                     <Star className="w-7 h-7 text-green-600 dark:text-green-500 fill-current" />
                   </div>
                   <h4 className="text-xl font-semibold text-gray-900 dark:text-white">Thank You!</h4>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                  <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">
                     Your feedback helps us improve our service.
                   </p>
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  {error && (
+                    <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-100 dark:border-red-800 text-center">
+                      {error}
+                    </div>
+                  )}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 text-center">
                       How would you rate your experience?
@@ -173,8 +181,8 @@ export default function FeedbackPopup({ isOpen: propIsOpen, onClose }: FeedbackP
               )}
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

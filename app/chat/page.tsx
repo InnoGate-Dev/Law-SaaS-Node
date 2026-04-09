@@ -30,6 +30,7 @@ function ChatContent() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -121,6 +122,7 @@ function ChatContent() {
 
     setInputValue('');
     setIsStreaming(true);
+    setStatus('Initializing...');
 
     // Optimistically add user message
     const userMessage: Message = {
@@ -172,7 +174,10 @@ function ChatContent() {
                   setActiveId(data.conversationId);
                   fetchConversations(); // Refresh list to show new chat
                 }
+              } else if (data.type === 'status') {
+                setStatus(data.content);
               } else if (data.type === 'token') {
+                setStatus(null); // Clear status once we start receiving content
                 assistantContent += data.content;
                 setMessages((prev) =>
                   prev.map((msg) =>
@@ -183,11 +188,12 @@ function ChatContent() {
                 );
               } else if (data.type === 'done') {
                 setIsStreaming(false);
+                setStatus(null);
               } else if (data.type === 'error') {
                 throw new Error(data.message);
               }
             } catch (e) {
-              // Partial line or invalid JSON
+              // Ignore partial chunks
             }
           }
         }
@@ -201,7 +207,9 @@ function ChatContent() {
             : msg
         )
       );
+    } finally {
       setIsStreaming(false);
+      setStatus(null);
     }
   };
 
@@ -294,6 +302,16 @@ function ChatContent() {
           </div>
         </div>
 
+        {/* Status indicator */}
+        {status && (
+          <div className="max-w-3xl mx-auto w-full px-6 py-2">
+            <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 animate-pulse">
+              <Loader2 className="size-3 animate-spin" />
+              {status}
+            </div>
+          </div>
+        )}
+
         {/* Input Area */}
         <div className="relative">
           <div className="absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-white dark:from-gray-950 to-transparent pointer-events-none" />
@@ -301,7 +319,7 @@ function ChatContent() {
             value={inputValue}
             onChange={setInputValue}
             onSend={() => handleSend()}
-            onStop={() => setIsStreaming(false)} // This would need backend support to truly stop
+            onStop={() => setIsStreaming(false)}
             isStreaming={isStreaming}
           />
         </div>

@@ -95,11 +95,12 @@ export async function POST(request: NextRequest) {
               if (line.startsWith("data: ")) {
                 try {
                   const data = JSON.parse(line.substring(6));
+                  // We only care about 'token' type for persistence
                   if (data.type === "token" && data.content) {
                     fullAssistantContent += data.content;
                   }
                 } catch (e) {
-                  // Ignore parsing errors for partial chunks if any
+                  // Ignore parsing errors for partial chunks
                 }
               }
             }

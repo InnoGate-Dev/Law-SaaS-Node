@@ -52,7 +52,7 @@ const Faq1 = ({
       id: "faq-5",
       question: "How accurate is Nithi AI?",
       answer:
-        "Nithi AI achieves high accuracy by grounding responses in verified Sri Lankan legal documents. Every answer includes citations to the relevant Act, Section, or case. However, laws change over time — always verify critical information against the official government gazette or consult a solicitor.",
+        "Nithi AI achieves high accuracy by grounding responses in verified Sri Lankan legal documents. Every answer includes citations to the relevant Act, Section, or case. However, laws change over time — always verify critical information against the official government gazette or consult an Attorney-at-law.",
     },
     {
       id: "faq-6",

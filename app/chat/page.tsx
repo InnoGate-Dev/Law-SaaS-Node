@@ -1,415 +1,311 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useRef, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
-import { MessageBubble, Message } from '@/components/chat/message-bubble';
 import { ChatInput } from '@/components/chat/chat-input';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { DisclaimerModal } from '@/components/disclaimer-modal';
+import { MessageBubble } from '@/components/chat/message-bubble';
+import { MessageSquare, Shield, Info, Loader2 } from 'lucide-react';
 
-// Removed API_URL since we will use Next.js /api/chat directly
-
-type ConversationData = {
-  meta: Conversation;
-  messages: Message[];
+type Message = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt?: string;
 };
 
 export default function ChatPage() {
-  const [conversations, setConversations] = useState<ConversationData[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [input, setInput] = useState('');
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin text-amber-500" /></div>}>
+      <ChatContent />
+    </Suspense>
+  );
+}
 
+function ChatContent() {
   const searchParams = useSearchParams();
-  const signup = searchParams.get('signup');
-
-  useEffect(() => {
-    if (signup === 'true') {
-      setIsDisclaimerOpen(true);
-    }
-  }, [signup]);
-
-  const abortRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  const activeConv = conversations.find((c) => c.meta.id === activeId) ?? null;
+  const router = useRouter();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Load conversations on mount
   useEffect(() => {
-    async function loadConversations() {
-      try {
-        const res = await fetch('/api/chat/conversations');
-        if (res.ok) {
-          const data = await res.json();
-          const formatted = data.conversations.map((c: any) => ({
-            meta: { id: c.id, title: c.title, createdAt: new Date(c.createdAt), preview: '' },
-            messages: [] // lazily loaded below
-          }));
-          setConversations(formatted);
-        }
-      } catch (err) {
-        console.error("Failed to load conversations:", err);
-      }
-    }
-    loadConversations();
+    fetchConversations();
   }, []);
 
-  // Lazy load messages for the active conversation
+  // Handle initial query from URL
   useEffect(() => {
-    async function loadMessages() {
-      if (!activeId) return;
-      const conv = conversations.find((c) => c.meta.id === activeId);
-      if (conv && conv.messages.length === 0 && conv.meta.title !== 'New Conversation') {
-        try {
-          const res = await fetch(`/api/chat/conversations?conversationId=${activeId}`);
-          if (res.ok) {
-            const data = await res.json();
-            const formatted = data.messages.map((m: any) => ({
-              id: m.id || uuidv4(),
-              role: m.role,
-              content: m.content,
-              timestamp: new Date(m.createdAt || Date.now())
-            }));
-            updateConversation(activeId, (c) => ({ ...c, messages: formatted }));
-          }
-        } catch (err) {}
+    const query = searchParams.get('q');
+    if (query && conversations.length >= 0 && !activeId && !isStreaming) {
+      setInputValue(query);
+      // Wait a bit for initial load to finish before auto-sending
+      if (!isLoading) {
+        handleSend(query);
+        // Clear param to avoid re-triggering
+        const newParams = new URLSearchParams(searchParams.toString());
+        newParams.delete('q');
+        router.replace(`/chat?${newParams.toString()}`);
       }
     }
-    loadMessages();
-  }, [activeId]);
+  }, [searchParams, conversations.length, isLoading]);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeConv?.messages]);
+    scrollToBottom();
+  }, [messages]);
 
-  function createNewConversation(): string {
-    const id = uuidv4();
-    const conv: ConversationData = {
-      meta: {
-        id,
-        title: 'New Conversation',
-        createdAt: new Date(),
-        preview: '',
-      },
-      messages: [],
-    };
-    setConversations((prev) => [conv, ...prev]);
-    setActiveId(id);
-    return id;
-  }
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
-  async function deleteConversation(id: string) {
-    setConversations((prev) => prev.filter((c) => c.meta.id !== id));
-    if (activeId === id) setActiveId(null);
-
+  const fetchConversations = async () => {
     try {
-      await fetch(`/api/chat/conversations?conversationId=${id}`, {
-        method: 'DELETE',
-      });
-    } catch (err) {
-      console.error('Failed to delete conversation', err);
-    }
-  }
-
-  function updateConversation(
-    id: string,
-    updater: (conv: ConversationData) => ConversationData
-  ) {
-    setConversations((prev) =>
-      prev.map((c) => (c.meta.id === id ? updater(c) : c))
-    );
-  }
-
-  const handleSend = useCallback(async () => {
-    const query = input.trim();
-    if (!query || isStreaming) return;
-
-    let convId = activeId;
-    let isNew = false;
-
-    // Check if the current conversation is a fresh client-side one
-    const currentConv = conversations.find((c) => c.meta.id === convId);
-    const isTemp = currentConv?.meta.title === 'New Conversation' && currentConv.messages.length <= 2; // user + assistant placeholder
-
-    if (!convId || isTemp) {
-      if (!convId) {
-        convId = createNewConversation();
+      const res = await fetch('/api/chat/conversations');
+      const data = await res.json();
+      if (data.conversations) {
+        setConversations(data.conversations.map((c: any) => ({
+          ...c,
+          createdAt: new Date(c.createdAt),
+          preview: c.title, // Use title as preview for now
+        })));
       }
-      isNew = true;
+    } catch (error) {
+      console.error('Failed to fetch conversations:', error);
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    const userMsg: Message = {
-      id: uuidv4(),
-      role: 'user',
-      content: query,
-      timestamp: new Date(),
-    };
+  const fetchMessages = async (id: string) => {
+    try {
+      const res = await fetch(`/api/chat/conversations?conversationId=${id}`);
+      const data = await res.json();
+      if (data.messages) {
+        setMessages(data.messages);
+      }
+    } catch (error) {
+      console.error('Failed to fetch messages:', error);
+    }
+  };
 
-    // Add user message
-    updateConversation(convId, (c) => ({
-      ...c,
-      meta: {
-        ...c.meta,
-        title: c.meta.title === 'New Conversation' ? query.slice(0, 40) : c.meta.title,
-        preview: query.slice(0, 60),
-      },
-      messages: [...c.messages, userMsg],
-    }));
+  const handleSelectConversation = (id: string) => {
+    setActiveId(id);
+    fetchMessages(id);
+  };
 
-    setInput('');
+  const handleNewConversation = () => {
+    setActiveId(null);
+    setMessages([]);
+    setInputValue('');
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    try {
+      await fetch(`/api/chat/conversations?conversationId=${id}`, { method: 'DELETE' });
+      if (activeId === id) {
+        handleNewConversation();
+      }
+      fetchConversations();
+    } catch (error) {
+      console.error('Failed to delete conversation:', error);
+    }
+  };
+
+  const handleSend = async (textOverride?: string) => {
+    const text = textOverride || inputValue;
+    if (!text.trim() || isStreaming) return;
+
+    setInputValue('');
     setIsStreaming(true);
 
-    const assistantId = uuidv4();
-    const assistantMsg: Message = {
-      id: assistantId,
-      role: 'assistant',
-      content: '',
-      timestamp: new Date(),
+    // Optimistically add user message
+    const userMessage: Message = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: text,
     };
+    setMessages((prev) => [...prev, userMessage]);
 
-    // Add empty assistant message (will stream into it)
-    updateConversation(convId, (c) => ({
-      ...c,
-      messages: [...c.messages, assistantMsg],
-    }));
-
-    const controller = new AbortController();
-    abortRef.current = controller;
+    // Add placeholder assistant message
+    const assistantMessageId = crypto.randomUUID();
+    setMessages((prev) => [
+      ...prev,
+      { id: assistantMessageId, role: 'assistant', content: '' },
+    ]);
 
     try {
-      const response = await fetch(`/api/chat`, {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: query, conversationId: isNew ? undefined : convId }),
-        signal: controller.signal,
+        body: JSON.stringify({
+          message: text,
+          conversationId: activeId,
+        }),
       });
 
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const serverConvId = response.headers.get('x-conversation-id');
-      if (isNew && serverConvId && serverConvId !== convId) {
-        // Server assigned a real DB UUID, update locally to track updates properly
-        setConversations((prev) =>
-          prev.map((c) => (c.meta.id === convId ? { ...c, meta: { ...c.meta, id: serverConvId } } : c))
-        );
-        setActiveId(serverConvId);
-        convId = serverConvId; 
-      }
+      if (!response.ok) throw new Error('Failed to send message');
 
       const reader = response.body?.getReader();
+      if (!reader) throw new Error('No reader available');
+
       const decoder = new TextDecoder();
+      let assistantContent = '';
 
-      if (!reader) throw new Error('No response body');
-
-      let buffer = '';
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = (buffer + chunk).split('\n');
-        buffer = lines.pop() ?? '';
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n');
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
-            const dataStr = line.slice(6).trim();
-            if (dataStr === '[DONE]') break;
-            if (!dataStr) continue;
             try {
-              const parsed = JSON.parse(dataStr);
-              if (parsed.type === 'token' && parsed.content) {
-                updateConversation(convId!, (c) => ({
-                  ...c,
-                  messages: c.messages.map((m) =>
-                    m.id === assistantId
-                      ? { ...m, content: m.content + parsed.content }
-                      : m
-                  ),
-                }));
-              } else if (parsed.type === 'error') {
-                updateConversation(convId!, (c) => ({
-                  ...c,
-                  messages: c.messages.map((m) =>
-                    m.id === assistantId
-                      ? { ...m, content: m.content + '\n⚠️ ' + (parsed.message || 'Error occurred.') }
-                      : m
-                  ),
-                }));
-              } else if (parsed.type === 'done' || parsed.type === 'stopped') {
-                break;
+              const data = JSON.parse(line.substring(6));
+              
+              if (data.type === 'metadata' && data.conversationId) {
+                if (!activeId) {
+                  setActiveId(data.conversationId);
+                  fetchConversations(); // Refresh list to show new chat
+                }
+              } else if (data.type === 'token') {
+                assistantContent += data.content;
+                setMessages((prev) =>
+                  prev.map((msg) =>
+                    msg.id === assistantMessageId
+                      ? { ...msg, content: assistantContent }
+                      : msg
+                  )
+                );
+              } else if (data.type === 'done') {
+                setIsStreaming(false);
+              } else if (data.type === 'error') {
+                throw new Error(data.message);
               }
-            } catch {
-              // Ignore invalid JSON tokens
+            } catch (e) {
+              // Partial line or invalid JSON
             }
           }
         }
       }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name !== 'AbortError') {
-        updateConversation(convId!, (c) => ({
-          ...c,
-          messages: c.messages.map((m) =>
-            m.id === assistantId
-              ? {
-                  ...m,
-                  content:
-                    m.content ||
-                    '⚠️ Unable to connect to the Nithi AI backend. Please ensure the API server is running.',
-                }
-              : m
-          ),
-        }));
-      }
-    } finally {
+    } catch (error: any) {
+      console.error('Chat error:', error);
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: `Error: ${error.message || 'Something went wrong.'}` }
+            : msg
+        )
+      );
       setIsStreaming(false);
-      abortRef.current = null;
     }
-  }, [input, isStreaming, activeId]);
-
-  function handleStop() {
-    abortRef.current?.abort();
-    setIsStreaming(false);
-  }
-
-  const welcomePrompts = [
-    'What are the rights of a tenant under Sri Lankan law?',
-    'Explain the process of filing a fundamental rights petition.',
-    'What does the Prevention of Terrorism Act cover?',
-    'How does divorce work under Kandyan law?',
-  ];
+  };
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
-      {/* Sidebar */}
-      <div
-        className={`transition-all duration-300 ease-in-out ${
-          sidebarOpen ? 'w-64' : 'w-0'
-        } overflow-hidden shrink-0`}
-      >
-        <ChatSidebar
-          conversations={conversations.map((c) => c.meta)}
-          activeId={activeId}
-          onSelect={(id) => setActiveId(id)}
-          onNew={createNewConversation}
-          onDelete={deleteConversation}
-        />
-      </div>
+    <div className="flex h-screen bg-white dark:bg-gray-950 overflow-hidden">
+      <ChatSidebar
+        conversations={conversations}
+        activeId={activeId}
+        onSelect={handleSelectConversation}
+        onNew={handleNewConversation}
+        onDelete={handleDeleteConversation}
+      />
 
-      {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <main className="flex-1 flex flex-col relative overflow-hidden">
         {/* Header */}
-        <header className="flex items-center gap-3 px-4 py-3.5 border-b border-border bg-background/80 backdrop-blur-xl">
-          <button
-            onClick={() => setSidebarOpen((p) => !p)}
-            title="Toggle sidebar"
-            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
-          >
-            {sidebarOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
-          </button>
-          <div className="flex items-center gap-2">
-            <Image
-              src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-              alt="Nithi AI Logo"
-              width={28}
-              height={28}
-              className="object-contain"
-            />
-            <div>
-              <h1 className="text-sm font-semibold text-foreground leading-none">
-                {activeConv?.meta.title ?? 'Nithi AI'}
-              </h1>
-              {!activeConv && (
-                <p className="text-[10px] text-muted-foreground mt-0.5">Sri Lanka Legal AI</p>
-              )}
-            </div>
+        <header className="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md z-10">
+          <div className="flex items-center gap-3">
+             <div className="hidden sm:flex size-8 rounded-lg bg-amber-500/10 border border-amber-500/20 items-center justify-center">
+                <MessageSquare className="size-4 text-amber-500" />
+             </div>
+             <div>
+               <h1 className="text-sm font-bold text-gray-900 dark:text-white">
+                 {activeId ? conversations.find(c => c.id === activeId)?.title : 'New Legal Consultation'}
+               </h1>
+               <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                 <Shield className="size-3 text-amber-500" />
+                 Verified Sri Lankan Statutes
+               </p>
+             </div>
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            {isStreaming && (
-              <div className="flex items-center gap-1.5 text-xs text-amber-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                Generating response…
-              </div>
-            )}
-            <ThemeToggle />
+          
+          <div className="flex items-center gap-2">
+             <button 
+              title="Chat Information"
+              aria-label="Chat Information"
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-900 rounded-lg text-gray-400 transition-colors"
+            >
+               <Info className="size-4" />
+             </button>
           </div>
         </header>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-6">
-          {!activeConv || activeConv.messages.length === 0 ? (
-            /* Welcome screen */
-            <div className="max-w-2xl mx-auto flex flex-col items-center justify-center h-full gap-8">
-              <div className="text-center">
-                <div className="size-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-5">
-                  <Image
-                    src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-                    alt="Nithi AI Logo"
-                    width={56}
-                    height={56}
-                    className="object-contain"
-                  />
+        <div className="flex-1 overflow-y-auto px-4 py-8 custom-scrollbar scroll-smooth">
+          <div className="max-w-3xl mx-auto space-y-8">
+            {messages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center space-y-6">
+                <div className="size-20 rounded-3xl bg-amber-500/5 border border-amber-500/10 flex items-center justify-center mb-2 animate-in zoom-in duration-500">
+                   <div className="size-12 rounded-2xl bg-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                      <MessageSquare className="size-6 text-white" />
+                   </div>
                 </div>
-                <h2 className="text-2xl font-bold text-foreground mb-2">
-                  Welcome to Nithi AI
-                </h2>
-                <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
-                  Your AI-powered assistant for Sri Lankan law. Ask me about statutes, case law, legal procedures, and more.
-                </p>
+                <div className="space-y-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
+                  <h2 className="text-2xl font-bold tracking-tight">How can I help you with Sri Lankan law today?</h2>
+                  <p className="text-muted-foreground text-sm max-w-md mx-auto">
+                    Ask questions about the Constitution, Civil Procedure, Penal Code, or any other statute.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg mt-8 text-left animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+                  {[
+                    "What are my fundamental rights under the Constitution?",
+                    "Explain the process of eviction under the Rent Act.",
+                    "What are the requirements for a valid civil contract?",
+                    "Summarize Roman-Dutch law's impact on property law."
+                  ].map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      onClick={() => handleSend(suggestion)}
+                      className="p-4 rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 hover:border-amber-500/40 hover:bg-white dark:hover:bg-gray-900 transition-all text-xs font-medium text-gray-600 dark:text-gray-400 text-left hover:shadow-sm group"
+                    >
+                      {suggestion}
+                      <span className="block mt-1 text-amber-500 opacity-0 group-hover:opacity-100 transition-opacity">Ask Nithi AI →</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-
-              <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {welcomePrompts.map((prompt) => (
-                  <button
-                    key={prompt}
-                    onClick={() => {
-                      setInput(prompt);
-                    }}
-                    className="text-left p-3.5 rounded-xl bg-muted hover:bg-muted/70 border border-border hover:border-amber-500/30 text-xs text-muted-foreground hover:text-foreground transition-all leading-relaxed"
-                  >
-                    "{prompt}"
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="max-w-3xl mx-auto">
-              {activeConv.messages.map((msg, i) => (
-                <MessageBubble
-                  key={msg.id}
-                  message={msg}
-                  isStreaming={
-                    isStreaming &&
-                    i === activeConv.messages.length - 1 &&
-                    msg.role === 'assistant'
-                  }
+            ) : (
+              messages.map((msg) => (
+                <MessageBubble 
+                  key={msg.id} 
+                  message={{
+                    ...msg,
+                    timestamp: msg.createdAt ? new Date(msg.createdAt) : new Date()
+                  }} 
                 />
-              ))}
-              <div ref={bottomRef} />
-            </div>
-          )}
+              ))
+            )}
+            <div ref={messagesEndRef} />
+          </div>
         </div>
 
-        {/* Input */}
-        <ChatInput
-          value={input}
-          onChange={setInput}
-          onSend={handleSend}
-          onStop={handleStop}
-          isStreaming={isStreaming}
-        />
-      </div>
-
-      <DisclaimerModal 
-        isOpen={isDisclaimerOpen} 
-        onClose={() => setIsDisclaimerOpen(false)} 
-      />
+        {/* Input Area */}
+        <div className="relative">
+          <div className="absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-white dark:from-gray-950 to-transparent pointer-events-none" />
+          <ChatInput
+            value={inputValue}
+            onChange={setInputValue}
+            onSend={() => handleSend()}
+            onStop={() => setIsStreaming(false)} // This would need backend support to truly stop
+            isStreaming={isStreaming}
+          />
+        </div>
+      </main>
     </div>
   );
 }

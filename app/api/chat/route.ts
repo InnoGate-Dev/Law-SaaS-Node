@@ -1,21 +1,11 @@
-// ============================================================
-// app/api/chat/route.ts
-// API route that ties it all together:
-//   1. Gets logged-in user
-//   2. Saves user message to DB
-//   3. Loads history and calls your Python LangChain agent
-//   4. Saves assistant reply to DB
-// ============================================================
-
 import { NextRequest, NextResponse } from "next/server";
-import { getUser, getTeamForUser } from "@/lib/db/queries";
+import { getUser } from "@/lib/db/queries";
 import {
   createConversation,
   getConversation,
-  saveMessage,
   getNextSeq,
+  saveMessage,
   getChatHistoryForAgent,
-  updateConversationTitle,
 } from "@/lib/db/chat-queries";
 
 export async function POST(request: NextRequest) {
@@ -24,192 +14,124 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const {
-    message,
-    conversationId: existingId,
-    reasoning = false,
-    model = null,
-  } = await request.json();
+  const { message, conversationId: existingId, reasoning } = await request.json();
 
-  // Enforce that only Pro subscribers can request the reasoning-capable model.
-  // We determine subscription by checking the user's team plan stored in the DB.
-  if (reasoning) {
-    const team = await getTeamForUser();
-    const planName = team?.planName || null;
-    const allowed =
-      planName &&
-      typeof planName === "string" &&
-      planName.toLowerCase().includes("pro");
-    if (!allowed) {
-      return NextResponse.json(
-        { error: "Reasoning requires a Pro subscription" },
-        { status: 403 },
-      );
-    }
+  if (!message) {
+    return NextResponse.json({ error: "Message is required" }, { status: 400 });
   }
 
   let conversationId = existingId;
-
-  // Validate that the conversation actually exists in the DB if an ID was provided.
-  // This prevents foreign key violations if the client sends a temp/deleted UUID.
-  if (conversationId) {
-    const exists = await getConversation(conversationId);
-    if (!exists) {
-      conversationId = null;
-    }
-  }
-
   if (!conversationId) {
-    const conversation = await createConversation(user.id);
+    const title = message.trim().substring(0, 50) + (message.length > 50 ? "..." : "");
+    const conversation = await createConversation(user.id, title);
     conversationId = conversation.id;
-    await updateConversationTitle(conversationId, message.slice(0, 60));
   }
 
+  // Get current history for the agent
   const history = await getChatHistoryForAgent(conversationId);
-  const seq = await getNextSeq(conversationId);
 
-  // Save the user message immediately
+  // Save the user message first
+  const userSeq = await getNextSeq(conversationId);
   await saveMessage({
     conversationId,
     role: "user",
     content: message,
-    seq,
+    seq: userSeq,
   });
 
+  // Call the Python Agent
   const agentUrl = process.env.AGENT_URL || "http://127.0.0.1:8000";
+  
+  try {
+    // 1. Initial request to get session_id (which we use conversationId for)
+    const chatResponse = await fetch(`${agentUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        session_id: conversationId,
+        history,
+        reasoning: !!reasoning,
+      }),
+    });
 
-  // Prepare history and inject directives if client requested reasoning or model override
-  const payloadBody = (() => {
-    // Clone the history to avoid mutating the original; treat as any[] so we can
-    // safely inject a system-level message without TypeScript complaining about
-    // the narrower message union types.
-    const agentHistory: any[] = history ? [...(history as any[])] : [];
-
-    const directives: string[] = [];
-    if (model) directives.push(`X-LLM: ${model}`);
-    if (reasoning) directives.push("X-REASONING: true");
-
-    if (directives.length > 0) {
-      const directiveContent = directives.join("\n");
-      // Use `as any` casts when inspecting/inserting the system message to
-      // avoid type errors (history item types may be typed as 'user'|'assistant').
-      if (
-        agentHistory.length > 0 &&
-        (agentHistory[0] as any).role === "system"
-      ) {
-        agentHistory[0] = {
-          ...agentHistory[0],
-          content:
-            `${directiveContent}\n${(agentHistory[0] as any).content}`.trim(),
-        } as any;
-      } else {
-        // Insert a system message; cast to any to keep the array homogeneous for TS.
-        agentHistory.unshift({
-          role: "system",
-          content: directiveContent,
-        } as any);
-      }
+    if (!chatResponse.ok) {
+      const err = await chatResponse.text();
+      return NextResponse.json({ error: `Agent Error: ${err}` }, { status: 502 });
     }
 
-    return {
-      message,
-      session_id: conversationId,
-      history: agentHistory,
-    };
-  })();
+    // 2. Open the SSE stream from the agent
+    const streamUrl = `${agentUrl}/api/chat/${conversationId}/stream`;
+    const agentStreamResponse = await fetch(streamUrl);
 
-  // 1. Start agent session
-  const startRes = await fetch(`${agentUrl}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payloadBody),
-  });
+    if (!agentStreamResponse.ok || !agentStreamResponse.body) {
+      return NextResponse.json({ error: "Failed to connect to agent stream" }, { status: 502 });
+    }
 
-  if (!startRes.ok) {
-    return NextResponse.json({ error: "Agent error" }, { status: 500 });
-  }
+    // Set up proxying the stream
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const reader = agentStreamResponse.body.getReader();
 
-  const { session_id } = await startRes.json();
+    let fullAssistantContent = "";
+    
+    const stream = new ReadableStream({
+      async start(controller) {
+        // First, send the conversationId so the frontend knows which chat it belongs to
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "metadata", conversationId })}\n\n`));
 
-  // 2. Connect to the SSE stream
-  const streamRes = await fetch(`${agentUrl}/api/chat/${session_id}/stream`);
-  if (!streamRes.ok || !streamRes.body) {
-    return NextResponse.json({ error: "Agent stream error" }, { status: 500 });
-  }
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-  let assistantContent = "";
-  const decoder = new TextDecoder();
-  let lineBuffer = "";
+            const chunk = decoder.decode(value);
+            controller.enqueue(encoder.encode(chunk));
 
-  const transformStream = new TransformStream({
-    transform(chunk, controller) {
-      // Decode with stream: true to handle characters split across chunks
-      const text = decoder.decode(chunk, { stream: true });
-      const lines = (lineBuffer + text).split("\n");
-      // The last element is either an empty string (if ended with \n) or a partial line
-      lineBuffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const dataStr = line.slice(6).trim();
-          if (dataStr && dataStr !== "[DONE]") {
-            try {
-              const parsed = JSON.parse(dataStr);
-              if (parsed.type === "token" && parsed.content) {
-                assistantContent += parsed.content;
-              }
-            } catch (e) {
-              // ignore parse errors for partial JSON
-            }
-          }
-        }
-      }
-
-      controller.enqueue(chunk);
-    },
-    async flush() {
-      // Final decode to get any remaining characters
-      const remaining = decoder.decode();
-      if (remaining || lineBuffer) {
-        const lines = (lineBuffer + remaining).split("\n");
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const dataStr = line.slice(6).trim();
-            if (dataStr && dataStr !== "[DONE]") {
-              try {
-                const parsed = JSON.parse(dataStr);
-                if (parsed.type === "token" && parsed.content) {
-                  assistantContent += parsed.content;
+            // Accumulate assistant content for DB saving
+            // SSE format is "data: {...}\n\n"
+            const lines = chunk.split("\n");
+            for (const line of lines) {
+              if (line.startsWith("data: ")) {
+                try {
+                  const data = JSON.parse(line.substring(6));
+                  if (data.type === "token" && data.content) {
+                    fullAssistantContent += data.content;
+                  }
+                } catch (e) {
+                  // Ignore parsing errors for partial chunks if any
                 }
-              } catch (e) {}
+              }
             }
           }
+        } catch (error) {
+          console.error("Stream reader error:", error);
+        } finally {
+          // Save assistant message to DB
+          if (fullAssistantContent) {
+            const assistantSeq = await getNextSeq(conversationId);
+            await saveMessage({
+              conversationId,
+              role: "assistant",
+              content: fullAssistantContent,
+              seq: assistantSeq,
+            });
+          }
+          controller.close();
         }
-      }
+      },
+    });
 
-      // Stream is done, save the final assistant message
-      if (assistantContent) {
-        await saveMessage({
-          conversationId,
-          role: "assistant",
-          content: assistantContent,
-          seq: seq + 1,
-        });
-      }
-    },
-  });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+      },
+    });
 
-  request.signal.addEventListener("abort", () => {
-    // Stop the python generation if the client disconnects
-    fetch(`${agentUrl}/api/chat/${session_id}/stop`, { method: "POST" }).catch(
-      console.error,
-    );
-  });
-
-  const responseHeaders = new Headers(streamRes.headers);
-  responseHeaders.set("x-conversation-id", conversationId);
-
-  return new Response(streamRes.body.pipeThrough(transformStream), {
-    headers: responseHeaders,
-  });
+  } catch (error: any) {
+    console.error("Chat API Error:", error);
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+  }
 }

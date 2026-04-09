@@ -6,7 +6,7 @@ import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { ChatInput } from '@/components/chat/chat-input';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { MessageSquare, Shield, Info, Loader2 } from 'lucide-react';
-
+import Image from 'next/image'
 type Message = {
   id: string;
   role: 'user' | 'assistant';
@@ -257,11 +257,13 @@ function ChatContent() {
           <div className="max-w-3xl mx-auto space-y-8">
             {messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center space-y-6">
-                <div className="size-20 rounded-3xl bg-amber-500/5 border border-amber-500/10 flex items-center justify-center mb-2 animate-in zoom-in duration-500">
-                   <div className="size-12 rounded-2xl bg-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
-                      <MessageSquare className="size-6 text-white" />
-                   </div>
-                </div>
+                <Image
+                                  src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+                                  alt="Nithi AI Logo"
+                                  width={100}
+                                  height={100}
+                                  className="object-contain"
+                                />
                 <div className="space-y-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
                   <h2 className="text-2xl font-bold tracking-tight">How can I help you with Sri Lankan law today?</h2>
                   <p className="text-muted-foreground text-sm max-w-md mx-auto">

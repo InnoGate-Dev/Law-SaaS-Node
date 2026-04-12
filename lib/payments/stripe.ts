@@ -50,6 +50,7 @@ export async function createCheckoutSession({
 
 export async function createCustomerPortalSession(team: Team) {
   if (!team.stripeCustomerId || !team.stripeProductId) {
+    console.error('Missing Stripe customer or product ID for team:', team.id);
     redirect('/pricing');
   }
 

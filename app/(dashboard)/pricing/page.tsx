@@ -15,12 +15,15 @@ export default async function PricingPage() {
     getTeamForUser(),
   ]);
 
+  console.log("Stripe products found:", products.map(p => p.name));
+  console.log("Stripe prices found count:", prices.length);
+
   const basePlan = products.find(
     (product) => product.name === "Base" || product.name === "Basic",
   );
   const plusPlan = products.find(
     (product) =>
-      product.name === "Pro-individual" || product.name === "Pro Individual",
+        product.name === "Pro-individual" || product.name === "Pro Individual",
   );
   const proPlan_team = products.find(
     (product) => product.name === "Pro-team" || product.name === "Pro Team",
@@ -171,7 +174,9 @@ function PricingCard({
                   : "border-border bg-background hover:bg-muted hover:text-foreground"
               } h-10 px-4 py-2`}
             >
-              {priceId ? (isPopular ? "Upgrade to Pro" : "Get Started") : "Manage Subscription"}
+              {priceId 
+                ? (isPopular ? "Upgrade to Pro" : "Get Started") 
+                : (name === "Basic" || name === "Base" ? "Manage Subscription" : "Contact Support")}
             </button>
           </form>
         )}

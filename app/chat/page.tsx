@@ -32,7 +32,28 @@ function ChatContent() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [agentToken, setAgentToken] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Fetch agent JWT and persist subscription info to localStorage on mount
+  useEffect(() => {
+    async function initAgentToken() {
+      try {
+        const res = await fetch('/api/agent-token');
+        if (res.ok) {
+          const data = await res.json();
+          setAgentToken(data.token);
+          localStorage.setItem('agent_token', data.token);
+          localStorage.setItem('subscription', data.subscriptionType ?? 'free');
+          // user/team/is — true if user belongs to a team
+          localStorage.setItem('user/team/is', data.isTeamMember ? 'true' : 'false');
+        }
+      } catch (err) {
+        console.error('Failed to fetch agent token:', err);
+      }
+    }
+    initAgentToken();
+  }, []);
 
   // Load conversations on mount
   useEffect(() => {
@@ -142,7 +163,11 @@ function ChatContent() {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          // Forward the Agent JWT to the Next.js proxy, which relays it to Python
+          ...(agentToken ? { 'Authorization': `Bearer ${agentToken}` } : {}),
+        },
         body: JSON.stringify({
           message: text,
           conversationId: activeId,

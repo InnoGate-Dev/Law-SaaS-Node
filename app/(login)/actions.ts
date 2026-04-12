@@ -20,11 +20,11 @@ import {
   passwordResetTokens,
   type NewPasswordResetToken
 } from '@/lib/db/schema';
-import { comparePasswords, hashPassword, setSession } from '@/lib/auth/session';
+import { comparePasswords, hashPassword, setSession, createAgentToken, type SubscriptionType } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createCheckoutSession } from '@/lib/payments/stripe';
-import { getUser, getUserWithTeam } from '@/lib/db/queries';
+import { getUser, getUserWithTeam, countTeamMembers, updateUserSubscription } from '@/lib/db/queries';
 import {
   validatedAction,
   validatedActionWithUser
@@ -90,10 +90,30 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
     };
   }
 
+  // Mint an Agent JWT carrying subscription + team context
+  const isTeamMember = !!foundTeam;
+  const subscriptionType = (foundUser.subscriptionType ?? 'free') as SubscriptionType;
+  const agentToken = await createAgentToken({
+    userId: foundUser.id,
+    subscriptionType,
+    isTeamMember,
+  });
+
+  const expiresInOneDay = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
   await Promise.all([
     setSession(foundUser),
     logActivity(foundTeam?.id, foundUser.id, ActivityType.SIGN_IN)
   ]);
+
+  // Set Agent JWT in a JS-readable cookie (non-httpOnly) so the chat page
+  // can grab it and forward it to the Python agent
+  (await cookies()).set('agent_token', agentToken, {
+    expires: expiresInOneDay,
+    httpOnly: false,   // intentionally readable from client JS
+    secure: true,
+    sameSite: 'lax',
+  });
 
   const redirectTo = formData.get('redirect') as string | null;
   if (redirectTo === 'checkout') {
@@ -187,6 +207,9 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
 
       await logActivity(teamId, createdUser.id, ActivityType.ACCEPT_INVITATION);
 
+      // Upgrade the joining member to pro-team automatically
+      await updateUserSubscription(createdUser.id, 'pro-team');
+
       [createdTeam] = await db
         .select()
         .from(teams)
@@ -243,7 +266,9 @@ export async function signOut() {
   const user = (await getUser()) as User;
   const userWithTeam = await getUserWithTeam(user.id);
   await logActivity(userWithTeam?.teamId, user.id, ActivityType.SIGN_OUT);
-  (await cookies()).delete('session');
+  const cookieStore = await cookies();
+  cookieStore.delete('session');
+  cookieStore.delete('agent_token'); // Remove agent JWT on sign-out
 }
 
 const updatePasswordSchema = z.object({
@@ -390,6 +415,27 @@ export const removeTeamMember = validatedActionWithUser(
       return { error: 'User is not part of a team' };
     }
 
+    // Find the team member record to get the userId before deletion
+    const [memberRecord] = await db
+      .select()
+      .from(teamMembers)
+      .where(
+        and(
+          eq(teamMembers.id, memberId),
+          eq(teamMembers.teamId, userWithTeam.teamId)
+        )
+      )
+      .limit(1);
+
+    if (!memberRecord) {
+      return { error: 'Team member not found' };
+    }
+
+    // Prevent removing yourself if you are the only owner
+    if (memberRecord.userId === user.id) {
+      return { error: 'You cannot remove yourself from the team.' };
+    }
+
     await db
       .delete(teamMembers)
       .where(
@@ -398,6 +444,9 @@ export const removeTeamMember = validatedActionWithUser(
           eq(teamMembers.teamId, userWithTeam.teamId)
         )
       );
+
+    // Downgrade removed member back to free plan
+    await updateUserSubscription(memberRecord.userId, 'free');
 
     await logActivity(
       userWithTeam.teamId,
@@ -422,6 +471,29 @@ export const inviteTeamMember = validatedActionWithUser(
 
     if (!userWithTeam?.teamId) {
       return { error: 'User is not part of a team' };
+    }
+
+    // ── Subscription gate: only Pro Team subscribers can invite members ────
+    const currentUser = await db
+      .select({ subscriptionType: users.subscriptionType })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
+
+    if (!currentUser[0] || currentUser[0].subscriptionType !== 'pro-team') {
+      return {
+        error:
+          'Only Pro Team subscribers can invite team members. Please upgrade your plan.'
+      };
+    }
+
+    // ── Team member cap: max 5 members (including the owner) ──────────────
+    const memberCount = await countTeamMembers(userWithTeam.teamId);
+    if (memberCount >= 5) {
+      return {
+        error:
+          'Your team has reached the maximum of 5 members. Remove a member before adding another.'
+      };
     }
 
     const existingMember = await db

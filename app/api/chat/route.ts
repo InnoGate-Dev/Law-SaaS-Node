@@ -14,6 +14,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Extract the Agent JWT forwarded from the chat page
+  const authHeader = request.headers.get('Authorization') ?? '';
+
+  // Determine endpoint based on the user's subscription type
+  const subscriptionType = user.subscriptionType ?? 'free';
+  const isPro = subscriptionType === 'pro-individual' || subscriptionType === 'pro-team';
+
   const { message, conversationId: existingId, reasoning } = await request.json();
 
   if (!message) {
@@ -43,21 +50,29 @@ export async function POST(request: NextRequest) {
   const agentUrl = process.env.AGENT_URL || "http://127.0.0.1:8000";
   
   try {
-    // 1. Initial request to get session_id (which we use conversationId for)
-    const chatResponse = await fetch(`${agentUrl}/api/chat`, {
+    // 1. Initial request to get session_id
+    //    Route to pro endpoint if reasoning is requested or user is on a pro plan
+    const useReasoning = reasoning || (isPro && reasoning);
+    const agentEndpoint = useReasoning ? '/api/reasonorchat' : '/api/stdchat';
+
+    const chatResponse = await fetch(`${agentUrl}${agentEndpoint}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // Relay the Agent JWT so Python can validate subscription
+        ...(authHeader ? { "Authorization": authHeader } : {}),
+      },
       body: JSON.stringify({
         message,
         session_id: conversationId,
         history,
-        reasoning: !!reasoning,
+        reasoning: useReasoning,
       }),
     });
 
     if (!chatResponse.ok) {
       const err = await chatResponse.text();
-      return NextResponse.json({ error: `Agent Error: ${err}` }, { status: 502 });
+      return NextResponse.json({ error: `Agent Error: ${err}` }, { status: chatResponse.status });
     }
 
     // 2. Open the SSE stream from the agent

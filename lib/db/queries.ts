@@ -163,3 +163,34 @@ export async function createSuggestion(data: {
 export async function createFeedback(data: NewFeedback) {
   await db.insert(feedbacks).values(data);
 }
+
+/**
+ * Count how many members currently belong to a team (including the owner).
+ * Used to enforce the 5-member cap on Pro Team plans.
+ */
+export async function countTeamMembers(teamId: number): Promise<number> {
+  const result = await db
+    .select({ count: teamMembers.id })
+    .from(teamMembers)
+    .where(eq(teamMembers.teamId, teamId));
+  return result.length;
+}
+
+/**
+ * Return the role of a user within a team, or null if they are not a member.
+ */
+export async function getUserTeamRole(
+  userId: number,
+  teamId: number
+): Promise<string | null> {
+  const result = await db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(
+      and(eq(teamMembers.userId, userId), eq(teamMembers.teamId, teamId))
+    )
+    .limit(1);
+
+  return result.length > 0 ? result[0].role : null;
+}
+

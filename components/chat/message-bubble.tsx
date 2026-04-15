@@ -4,6 +4,7 @@ import { Scale } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { AgentStatus } from './agent-status';
 
 export type Message = {
   id: string;
@@ -14,18 +15,26 @@ export type Message = {
 
 interface MessageBubbleProps {
   message: Message;
+  /** Whether this specific bubble is the currently-streaming one */
   isStreaming?: boolean;
+  /** Current agent status string (passed only to the in-progress bubble) */
+  agentStatus?: string | null;
 }
 
-export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
+// Clean up ```markdown fences if present
+function cleanContent(content: string) {
+  return content.replace(/^```markdown\n/, '').replace(/\n```$/, '');
+}
+
+export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubbleProps) {
   const isUser = message.role === 'user';
-
-  // Function to clean up markdown block wrappers if present (e.g. ```markdown)
-  const cleanContent = (content: string) => {
-    return content.replace(/^```markdown\n/, '').replace(/\n```$/, '');
-  };
-
   const content = isUser ? message.content : cleanContent(message.content);
+
+  /**
+   * TRUE  → assistant message exists but has no content yet (agent is working)
+   * FALSE → content has started arriving (streaming tokens)
+   */
+  const isPending = !isUser && isStreaming && content.trim() === '';
 
   return (
     <div className={`flex gap-3 mb-6 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
@@ -37,7 +46,14 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
           </AvatarFallback>
         </Avatar>
       ) : (
-        <div className="size-8 shrink-0 mt-1 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center" title="Nithi AI Assistant">
+        <div
+          className={`size-8 shrink-0 mt-1 rounded-full border flex items-center justify-center transition-all duration-300 ${
+            isStreaming
+              ? 'bg-amber-500/30 border-amber-500/60 ring-2 ring-amber-500/20 ring-offset-background ring-offset-1 animate-pulse'
+              : 'bg-amber-500/20 border-amber-500/30'
+          }`}
+          title="Nithi AI Assistant"
+        >
           <Scale className="size-4 text-amber-500" />
         </div>
       )}
@@ -47,26 +63,37 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
         <span className="text-xs text-muted-foreground px-1">
           {isUser ? 'You' : 'Nithi AI'}
         </span>
-        <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-            isUser
-              ? 'bg-indigo-600 text-white rounded-tr-sm'
-              : 'bg-muted border border-border text-foreground rounded-tl-sm'
-          }`}
-        >
-          <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {content}
-            </ReactMarkdown>
+
+        {/* ── PENDING: show the agent status panel ── */}
+        {isPending ? (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <AgentStatus status={agentStatus ?? null} />
           </div>
-          {isStreaming && !isUser && (
-            <span className="inline-flex gap-1 ml-1 mt-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce [animation-delay:0ms]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce [animation-delay:150ms]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce [animation-delay:300ms]" />
-            </span>
-          )}
-        </div>
+        ) : (
+          <div
+            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              isUser
+                ? 'bg-indigo-600 text-white rounded-tr-sm'
+                : 'bg-muted border border-border text-foreground rounded-tl-sm'
+            }`}
+          >
+            {/* ── STREAMING SKELETON while first tokens arrive ── */}
+            {!isUser && isStreaming && content.trim() === '' ? null : (
+              <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+              </div>
+            )}
+
+            {/* Blinking text cursor while streaming tokens */}
+            {!isUser && isStreaming && content.trim() !== '' && (
+              <span
+                className="inline-block w-0.5 h-4 bg-amber-500 ml-0.5 align-text-bottom animate-[blink_1s_step-end_infinite]"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        )}
+
         <span className="text-xs text-muted-foreground/60 px-1">
           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>

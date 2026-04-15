@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { ChatInput } from '@/components/chat/chat-input';
 import { MessageBubble } from '@/components/chat/message-bubble';
-import { MessageSquare, Shield, Info, Loader2 } from 'lucide-react';
+import { MessageSquare, Shield, Info } from 'lucide-react';
 import Image from 'next/image'
 type Message = {
   id: string;
@@ -16,7 +16,13 @@ type Message = {
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin text-amber-500" /></div>}>
+    <Suspense
+      fallback={
+        <div className="flex h-screen items-center justify-center">
+          <span className="size-8 rounded-full border-2 border-amber-500/30 border-t-amber-500 animate-spin" />
+        </div>
+      }
+    >
       <ChatContent />
     </Suspense>
   );
@@ -315,29 +321,28 @@ function ChatContent() {
                 </div>
               </div>
             ) : (
-              messages.map((msg) => (
-                <MessageBubble 
-                  key={msg.id} 
-                  message={{
-                    ...msg,
-                    timestamp: msg.createdAt ? new Date(msg.createdAt) : new Date()
-                  }} 
-                />
-              ))
+              messages.map((msg, idx) => {
+                // Identify the last assistant message as the in-progress one
+                const isLastAssistant =
+                  msg.role === 'assistant' && idx === messages.length - 1;
+                return (
+                  <MessageBubble
+                    key={msg.id}
+                    message={{
+                      ...msg,
+                      timestamp: msg.createdAt ? new Date(msg.createdAt) : new Date(),
+                    }}
+                    isStreaming={isStreaming && isLastAssistant}
+                    agentStatus={isStreaming && isLastAssistant ? status : null}
+                  />
+                );
+              })
             )}
             <div ref={messagesEndRef} />
           </div>
         </div>
 
-        {/* Status indicator */}
-        {status && (
-          <div className="max-w-3xl mx-auto w-full px-6 py-2">
-            <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 animate-pulse">
-              <Loader2 className="size-3 animate-spin" />
-              {status}
-            </div>
-          </div>
-        )}
+        {/* Status is now shown inline inside the assistant bubble — no separate strip needed */}
 
         {/* Input Area */}
         <div className="relative">

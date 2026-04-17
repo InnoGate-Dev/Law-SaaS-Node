@@ -39,6 +39,7 @@ function ChatContent() {
   const [status, setStatus] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [agentToken, setAgentToken] = useState<string | null>(null);
+  const [subscription, setSubscription] = useState<string>('free');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch agent JWT and persist subscription info to localStorage on mount
@@ -49,8 +50,10 @@ function ChatContent() {
         if (res.ok) {
           const data = await res.json();
           setAgentToken(data.token);
+          const subType = data.subscriptionType ?? 'free';
+          setSubscription(subType);
           localStorage.setItem('agent_token', data.token);
-          localStorage.setItem('subscription', data.subscriptionType ?? 'free');
+          localStorage.setItem('subscription', subType);
           // user/team/is — true if user belongs to a team
           localStorage.setItem('user/team/is', data.isTeamMember ? 'true' : 'false');
         }
@@ -353,6 +356,7 @@ function ChatContent() {
             onSend={() => handleSend()}
             onStop={() => setIsStreaming(false)}
             isStreaming={isStreaming}
+            subscription={subscription}
           />
         </div>
       </main>

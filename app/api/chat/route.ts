@@ -27,6 +27,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Message is required" }, { status: 400 });
   }
 
+  // ── Token limit enforcement ───────────────────────────────────────────────
+  // Rough heuristic: ~4 characters per token (matches frontend estimate)
+  const CHARS_PER_TOKEN = 4;
+  const MAX_FREE_TOKENS = 300;
+  const MAX_PRO_TOKENS = 1200;
+  const maxAllowedTokens = isPro ? MAX_PRO_TOKENS : MAX_FREE_TOKENS;
+  const estimatedTokens = Math.ceil((message as string).length / CHARS_PER_TOKEN);
+
+  if (estimatedTokens > maxAllowedTokens) {
+    const planLabel = isPro ? 'Pro' : 'Free';
+    return NextResponse.json(
+      {
+        error: `Message too long. Your ${planLabel} plan allows up to ${maxAllowedTokens} input tokens (~${maxAllowedTokens * CHARS_PER_TOKEN} characters). Estimated: ${estimatedTokens} tokens.`,
+        code: 'INPUT_TOKEN_LIMIT_EXCEEDED',
+        limit: maxAllowedTokens,
+        estimated: estimatedTokens,
+      },
+      { status: 400 }
+    );
+  }
+
   let conversationId = existingId;
   if (!conversationId) {
     const title = message.trim().substring(0, 50) + (message.length > 50 ? "..." : "");

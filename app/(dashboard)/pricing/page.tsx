@@ -164,7 +164,7 @@ function PricingCard({
             Current Plan
           </button>
         ) : (
-          <form action={priceId ? checkoutAction : customerPortalAction}>
+          <form action={name === "Basic" || name === "Base" ? customerPortalAction : checkoutAction}>
             <input type="hidden" name="priceId" value={priceId || ""} />
             <button
               type="submit"
@@ -174,9 +174,7 @@ function PricingCard({
                   : "border-border bg-background hover:bg-muted hover:text-foreground"
               } h-10 px-4 py-2`}
             >
-              {priceId 
-                ? (isPopular ? "Upgrade to Pro" : "Get Started") 
-                : (name === "Basic" || name === "Base" ? "Manage Subscription" : "Contact Support")}
+              {name === "Basic" || name === "Base" ? "Manage Subscription" : "Upgrade"}
             </button>
           </form>
         )}

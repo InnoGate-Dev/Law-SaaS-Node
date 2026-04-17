@@ -40,6 +40,7 @@ function ChatContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [agentToken, setAgentToken] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<string>('free');
+  const [reasoning, setReasoning] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch agent JWT and persist subscription info to localStorage on mount
@@ -180,6 +181,7 @@ function ChatContent() {
         body: JSON.stringify({
           message: text,
           conversationId: activeId,
+          reasoning,
         }),
       });
 
@@ -357,6 +359,8 @@ function ChatContent() {
             onStop={() => setIsStreaming(false)}
             isStreaming={isStreaming}
             subscription={subscription}
+            reasoning={reasoning}
+            onReasoningChange={setReasoning}
           />
         </div>
       </main>

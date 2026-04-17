@@ -71,9 +71,10 @@ export async function POST(request: NextRequest) {
   const agentUrl = process.env.AGENT_URL || "http://127.0.0.1:8000";
   
   try {
-    // 1. Initial request to get session_id
-    //    Route to pro endpoint if reasoning is requested or user is on a pro plan
-    const useReasoning = reasoning || (isPro && reasoning);
+    // ── Endpoint routing ─────────────────────────────────────────────────────
+    // Reasoning is a pro-only feature. Only route to the reasoner endpoint when
+    // the user is on a pro plan AND has explicitly enabled the reasoning toggle.
+    const useReasoning = isPro && !!reasoning;
     const agentEndpoint = useReasoning ? '/api/reasonorchat' : '/api/stdchat';
 
     const chatResponse = await fetch(`${agentUrl}${agentEndpoint}`, {

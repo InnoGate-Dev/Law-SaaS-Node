@@ -18,7 +18,7 @@ export default async function PricingPage() {
   );
   const plusPlan = products.find(
     (product) =>
-      product.name === "Pro-individual" || product.name === "Pro Individual",
+      product.name === "Pro-individual" || product.name === "Pro Individual" || product.name === "Plus",
   );
   const proPlan_team = products.find(
     (product) => product.name === "Pro-team" || product.name === "Pro Team",
@@ -29,6 +29,8 @@ export default async function PricingPage() {
   const proTeamPrice = prices.find(
     (price) => price.productId === proPlan_team?.id,
   );
+
+  const hasActiveSubscription = team && (team.subscriptionStatus === 'active' || team.subscriptionStatus === 'trialing');
 
   return (
     <main className="relative flex-1 flex flex-col justify-center overflow-hidden bg-white dark:bg-[#0D1117]">
@@ -96,6 +98,7 @@ export default async function PricingPage() {
               (team.planName === basePlan?.name || !team.planName)
             }
             planName={basePlan?.name || "Basic"}
+            hasActiveSubscription={hasActiveSubscription ?? false}
           />
 
           {/* PRO INDIVIDUAL */}
@@ -121,6 +124,7 @@ export default async function PricingPage() {
               !!team && !!plusPlan?.name && team.planName === plusPlan.name
             }
             planName={plusPlan?.name || "Pro-individual"}
+            hasActiveSubscription={hasActiveSubscription ?? false}
           />
 
           {/* PRO TEAM */}
@@ -147,6 +151,7 @@ export default async function PricingPage() {
               team.planName === proPlan_team.name
             }
             planName={proPlan_team?.name || "Pro-team"}
+            hasActiveSubscription={hasActiveSubscription ?? false}
           />
         </div>
 
@@ -247,6 +252,7 @@ function PricingCard({
   isPopular = false,
   isCurrentPlan = false,
   planName,
+  hasActiveSubscription = false,
 }: {
   name: string;
   badge: string;
@@ -260,6 +266,7 @@ function PricingCard({
   isPopular?: boolean;
   isCurrentPlan?: boolean;
   planName: string;
+  hasActiveSubscription?: boolean;
 }) {
   const isFree = price === 0;
   const displayPrice = isFree ? "0" : (price / 100).toLocaleString("en-LK");
@@ -352,7 +359,7 @@ function PricingCard({
           ) : (
             <form
               action={
-                isFree ? customerPortalAction : checkoutAction
+                hasActiveSubscription || isFree ? customerPortalAction : checkoutAction
               }
             >
               <input type="hidden" name="priceId" value={priceId || ""} />
@@ -364,7 +371,7 @@ function PricingCard({
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:border-slate-700"
                 }`}
               >
-                {isFree ? "Manage Subscription" : `Get ${name}`}
+                {hasActiveSubscription || isFree ? "Manage Subscription" : `Get ${name}`}
               </button>
             </form>
           )}

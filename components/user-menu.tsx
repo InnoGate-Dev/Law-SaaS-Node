@@ -63,12 +63,12 @@ export function UserMenu({ showName = false }: UserMenuProps) {
   if (!user) {
     return (
       <div className="flex items-center gap-2">
-        <Link
+        {/* <Link
           href="/pricing"
           className="text-sm font-medium text-muted-foreground hover:text-foreground mr-1"
         >
           Pricing
-        </Link>
+        </Link> */}
         <ThemeToggle />
         <Button
           asChild
@@ -136,12 +136,12 @@ export function UserMenu({ showName = false }: UserMenuProps) {
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
+        {/* <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
           <Link href="/pricing" className="flex w-full items-center">
             <CreditCard className="mr-2 size-4" />
             <span>Pricing</span>
           </Link>
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
 
         <DropdownMenuSeparator />
 

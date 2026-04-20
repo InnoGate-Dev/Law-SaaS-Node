@@ -146,7 +146,7 @@ export async function handleSubscriptionChange(
 
     // Map Stripe product name to database subscription type
     let subscriptionType: 'free' | 'pro-individual' | 'pro-team' = 'free';
-    if (planName === 'Pro-individual' || planName === 'Pro Individual') {
+    if (planName === 'Pro-individual' || planName === 'Pro Individual' || planName === 'Plus') {
       subscriptionType = 'pro-individual';
     } else if (planName === 'Pro-team' || planName === 'Pro Team') {
       subscriptionType = 'pro-team';

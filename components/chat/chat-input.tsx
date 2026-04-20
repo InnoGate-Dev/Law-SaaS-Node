@@ -28,6 +28,10 @@ interface ChatInputProps {
   reasoning?: boolean;
   /** Called when the user flips the reasoning toggle */
   onReasoningChange?: (enabled: boolean) => void;
+  /** Number of user messages sent in this conversation so far */
+  messageCount?: number;
+  /** Max user messages allowed for this plan (defaults to Infinity for pro) */
+  messageLimit?: number;
 }
 
 export function ChatInput({
@@ -40,10 +44,15 @@ export function ChatInput({
   subscription = 'free',
   reasoning = false,
   onReasoningChange,
+  messageCount = 0,
+  messageLimit = Infinity,
 }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isPro = PRO_PLANS.has(subscription);
+
+  /** Whether the user has reached their per-conversation message limit */
+  const isLimitReached = !isPro && messageCount >= messageLimit;
 
   /** Maximum input tokens allowed for this plan */
   const maxTokens = PLAN_TOKEN_LIMITS[subscription] ?? PLAN_TOKEN_LIMITS.free;
@@ -87,11 +96,30 @@ export function ChatInput({
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }
 
-  const canSend = value.trim().length > 0 && !disabled && !isOverLimit;
+  const canSend = value.trim().length > 0 && !disabled && !isOverLimit && !isLimitReached;
 
   return (
     <div className="border-t border-border bg-background px-4 py-4">
       <div className="max-w-3xl mx-auto">
+      {/* Message limit banner — shown when free user exhausts the conversation cap */}
+        {isLimitReached && (
+          <div className="flex items-start gap-2 mb-3 px-3 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-200">
+            <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+            <span>
+              You&apos;ve reached the{' '}
+              <span className="font-bold">{messageLimit}-message</span> limit for
+              this conversation on the Free plan.{' '}
+              <a
+                href="/pricing"
+                className="underline underline-offset-2 hover:text-amber-500 transition-colors"
+              >
+                Upgrade to Pro
+              </a>{' '}
+              for unlimited messages and advanced features.
+            </span>
+          </div>
+        )}
+
         {/* Over-limit warning banner */}
         {isOverLimit && (
           <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-200">
@@ -189,9 +217,11 @@ export function ChatInput({
               handleInput();
             }}
             onKeyDown={handleKeyDown}
-            disabled={isStreaming || disabled}
+            disabled={isStreaming || disabled || isLimitReached}
             placeholder={
-              reasoning
+              isLimitReached
+                ? 'Message limit reached. Upgrade to Pro to continue this conversation.'
+                : reasoning
                 ? 'Ask Nithi AI — deep reasoning will analyse every statute step by step…'
                 : 'Ask Nithi AI about Sri Lankan law, cases, acts…'
             }

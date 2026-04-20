@@ -5,7 +5,7 @@
 
 import { db } from "./drizzle"; // already exists in starter
 import { conversations, messages } from "./schema";
-import { eq, asc, desc, and } from "drizzle-orm";
+import { eq, asc, desc, and, count, sql } from "drizzle-orm";
 
 // ----------------------------------------------------------
 // CONVERSATIONS
@@ -127,6 +127,23 @@ export async function getNextSeq(conversationId: string): Promise<number> {
     .orderBy(desc(messages.seq))
     .limit(1);
   return result.length > 0 ? result[0].seq + 1 : 0;
+}
+
+/**
+ * Count the number of *user* messages in a conversation.
+ * Used to enforce the free-plan 10-messages-per-conversation cap.
+ */
+export async function countUserMessages(conversationId: string): Promise<number> {
+  const [result] = await db
+    .select({ total: count() })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.conversationId, conversationId),
+        eq(messages.role, 'user')
+      )
+    );
+  return result?.total ?? 0;
 }
 
 // ----------------------------------------------------------

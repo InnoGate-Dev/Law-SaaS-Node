@@ -41,7 +41,14 @@ function ChatContent() {
   const [agentToken, setAgentToken] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<string>('free');
   const [reasoning, setReasoning] = useState(false);
+  // Track how many human messages have been sent in the current conversation
+  const [userMessageCount, setUserMessageCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const isPro = subscription === 'pro-individual' || subscription === 'pro-team';
+  // Free plan: 10 messages per conversation
+  const FREE_MESSAGE_LIMIT = 10;
+  const messageLimit = isPro ? Infinity : FREE_MESSAGE_LIMIT;
 
   // Fetch agent JWT and persist subscription info to localStorage on mount
   useEffect(() => {
@@ -118,6 +125,11 @@ function ChatContent() {
       const data = await res.json();
       if (data.messages) {
         setMessages(data.messages);
+        // Sync the user-message counter from persisted data
+        const humanCount = (data.messages as { role: string }[]).filter(
+          (m) => m.role === 'user'
+        ).length;
+        setUserMessageCount(humanCount);
       }
     } catch (error) {
       console.error('Failed to fetch messages:', error);
@@ -133,6 +145,7 @@ function ChatContent() {
     setActiveId(null);
     setMessages([]);
     setInputValue('');
+    setUserMessageCount(0);
   };
 
   const handleDeleteConversation = async (id: string) => {
@@ -162,6 +175,8 @@ function ChatContent() {
       content: text,
     };
     setMessages((prev) => [...prev, userMessage]);
+    // Increment count optimistically so the UI locks immediately
+    setUserMessageCount((c) => c + 1);
 
     // Add placeholder assistant message
     const assistantMessageId = crypto.randomUUID();
@@ -185,7 +200,19 @@ function ChatContent() {
         }),
       });
 
-      if (!response.ok) throw new Error('Failed to send message');
+      if (!response.ok) {
+        // Handle message-limit or other structured errors
+        const errData = await response.json().catch(() => ({}));
+        if (errData.code === 'MESSAGE_LIMIT_EXCEEDED') {
+          // Revert optimistic user message and counter
+          setMessages((prev) => prev.filter((m) => m.id !== userMessage.id).filter((m) => m.id !== assistantMessageId));
+          setUserMessageCount((c) => Math.max(0, c - 1));
+          throw new Error(
+            `You've reached the message limit for this conversation. Start a new conversation to continue.`
+          );
+        }
+        throw new Error(errData.error || 'Failed to send message');
+      }
 
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No reader available');
@@ -361,6 +388,8 @@ function ChatContent() {
             subscription={subscription}
             reasoning={reasoning}
             onReasoningChange={setReasoning}
+            messageCount={userMessageCount}
+            messageLimit={messageLimit}
           />
         </div>
       </main>

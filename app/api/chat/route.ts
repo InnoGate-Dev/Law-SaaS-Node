@@ -6,7 +6,11 @@ import {
   getNextSeq,
   saveMessage,
   getChatHistoryForAgent,
+  countUserMessages,
 } from "@/lib/db/chat-queries";
+
+// Free-plan: maximum human messages allowed per conversation
+const FREE_MESSAGE_LIMIT = 10;
 
 export async function POST(request: NextRequest) {
   const user = await getUser();
@@ -53,6 +57,23 @@ export async function POST(request: NextRequest) {
     const title = message.trim().substring(0, 50) + (message.length > 50 ? "..." : "");
     const conversation = await createConversation(user.id, title);
     conversationId = conversation.id;
+  }
+
+  // ── Free-plan message limit ────────────────────────────────────────────────
+  // Free users are capped at FREE_MESSAGE_LIMIT human messages per conversation.
+  if (!isPro) {
+    const userMsgCount = await countUserMessages(conversationId);
+    if (userMsgCount >= FREE_MESSAGE_LIMIT) {
+      return NextResponse.json(
+        {
+          error: `You have reached the ${FREE_MESSAGE_LIMIT}-message limit for free plan conversations. Upgrade to Pro for unlimited messages.`,
+          code: 'MESSAGE_LIMIT_EXCEEDED',
+          limit: FREE_MESSAGE_LIMIT,
+          count: userMsgCount,
+        },
+        { status: 429 }
+      );
+    }
   }
 
   // Get current history for the agent

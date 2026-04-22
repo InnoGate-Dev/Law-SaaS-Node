@@ -25,9 +25,6 @@ const sections: Section[] = [
     items: [
       { label: "Account Information", description: "Name, email address, and password when you register." },
       { label: "Profile Data", description: "Any additional information you voluntarily provide in your profile." },
-      { label: "Usage Data", description: "Log data including IP address, browser type, pages visited, and timestamps." },
-      { label: "Device Information", description: "Hardware model, operating system, and unique device identifiers." },
-      { label: "Cookies & Tracking", description: "Session cookies necessary for the Service to function (see Section 6)." },
     ],
   },
   {
@@ -60,24 +57,18 @@ const sections: Section[] = [
   },
   {
     id: 6,
-    title: "Cookies",
-    content:
-      "We use essential session cookies required for login and security. We do not use third-party advertising cookies. You can control cookie settings through your browser; however, disabling essential cookies may affect the functionality of the Service.",
-  },
-  {
-    id: 7,
     title: "Data Retention",
     content:
       "We retain your personal data for as long as your account is active or as necessary to provide the Service and comply with legal obligations. You may request deletion of your account and associated data by contacting us at legal@nithiai.lk.",
   },
   {
-    id: 8,
+    id: 7,
     title: "Data Security",
     content:
       "We implement industry-standard technical and organisational measures to protect your personal data against unauthorised access, disclosure, or destruction, including encrypted data storage and secure HTTPS connections.",
   },
   {
-    id: 9,
+    id: 8,
     title: "Your Rights",
     content: "Subject to Sri Lankan law, you have the right to:",
     items: [

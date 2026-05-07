@@ -17,11 +17,23 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate a standalone Next.js build (smaller, self-contained)
+# Build-time placeholders — Next.js evaluates route modules during `pnpm build`
+# and needs these to be non-empty strings. Real values are injected at runtime
+# via docker-compose `environment:`.
+ARG POSTGRES_URL=postgresql://postgres:placeholder@localhost:5432/placeholder
+ARG STRIPE_SECRET_KEY=sk_test_placeholder
+ARG STRIPE_WEBHOOK_SECRET=whsec_placeholder
+ARG AUTH_SECRET=placeholder_auth_secret_for_build
+
+ENV POSTGRES_URL=$POSTGRES_URL
+ENV STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY
+ENV STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET
+ENV AUTH_SECRET=$AUTH_SECRET
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
 RUN pnpm build
+
 
 # ── Stage 3: Runtime ───────────────────────────────────────────────────────────
 FROM node:20-alpine AS runner

@@ -3,6 +3,9 @@ import { getStripePrices, getStripeProducts } from "@/lib/payments/stripe";
 import { getTeamForUser } from "@/lib/db/queries";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 
+type StripeProduct = Awaited<ReturnType<typeof getStripeProducts>>[number];
+type StripePrice = Awaited<ReturnType<typeof getStripePrices>>[number];
+
 // Prices are fresh for one hour max
 export const revalidate = 3600;
 
@@ -14,20 +17,20 @@ export default async function PricingPage() {
   ]);
 
   const basePlan = products.find(
-    (product) => product.name === "Base" || product.name === "Basic",
+    (product: StripeProduct) => product.name === "Base" || product.name === "Basic",
   );
   const plusPlan = products.find(
-    (product) =>
+    (product: StripeProduct) =>
       product.name === "Pro-individual" || product.name === "Pro Individual" || product.name === "Plus",
   );
   const proPlan_team = products.find(
-    (product) => product.name === "Pro-team" || product.name === "Pro Team",
+    (product: StripeProduct) => product.name === "Pro-team" || product.name === "Pro Team",
   );
 
-  const basePrice = prices.find((price) => price.productId === basePlan?.id);
-  const plusPrice = prices.find((price) => price.productId === plusPlan?.id);
+  const basePrice = prices.find((price: StripePrice) => price.productId === basePlan?.id);
+  const plusPrice = prices.find((price: StripePrice) => price.productId === plusPlan?.id);
   const proTeamPrice = prices.find(
-    (price) => price.productId === proPlan_team?.id,
+    (price: StripePrice) => price.productId === proPlan_team?.id,
   );
 
   const hasActiveSubscription = team && (team.subscriptionStatus === 'active' || team.subscriptionStatus === 'trialing');

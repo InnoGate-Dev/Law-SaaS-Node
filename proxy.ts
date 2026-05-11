@@ -5,7 +5,7 @@ import { signToken, verifyToken } from '@/lib/auth/session';
 const protectedRoutes = ['/dashboard', '/chat'];
 const authRoutes = ['/sign-in', '/sign-up'];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = request.cookies.get('session');
 

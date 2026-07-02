@@ -5,8 +5,9 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { ChatInput } from '@/components/chat/chat-input';
 import { MessageBubble } from '@/components/chat/message-bubble';
-import { MessageSquare, Shield, Info } from 'lucide-react';
-import Image from 'next/image'
+import { MessageSquare, Shield, Info, AlertTriangle, X } from 'lucide-react';
+import Image from 'next/image';
+
 type Message = {
   id: string;
   role: 'user' | 'assistant';
@@ -28,6 +29,41 @@ export default function ChatPage() {
   );
 }
 
+// ── Error Toast ────────────────────────────────────────────────────────────────
+
+interface ErrorToastProps {
+  message: string;
+  onDismiss: () => void;
+}
+
+function ErrorToast({ message, onDismiss }: ErrorToastProps) {
+  // Auto-dismiss after 8 seconds
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, 8000);
+    return () => clearTimeout(timer);
+  }, [onDismiss]);
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 px-4 py-3 rounded-2xl border border-red-500/30 bg-red-500/10 backdrop-blur-sm text-red-600 dark:text-red-400 text-sm max-w-md shadow-lg animate-in slide-in-from-bottom-4 fade-in duration-300"
+    >
+      <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+      <span className="flex-1 leading-snug">{message}</span>
+      <button
+        onClick={onDismiss}
+        aria-label="Dismiss error"
+        className="shrink-0 hover:text-red-500 transition-colors ml-1"
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+// ── Main content ───────────────────────────────────────────────────────────────
+
 function ChatContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -41,6 +77,7 @@ function ChatContent() {
   const [agentToken, setAgentToken] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<string>('free');
   const [reasoning, setReasoning] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Track how many human messages have been sent in the current conversation
   const [userMessageCount, setUserMessageCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -49,6 +86,9 @@ function ChatContent() {
   // Free plan: 10 messages per conversation
   const FREE_MESSAGE_LIMIT = 10;
   const messageLimit = isPro ? Infinity : FREE_MESSAGE_LIMIT;
+
+  const showError = (msg: string) => setErrorMessage(msg);
+  const dismissError = () => setErrorMessage(null);
 
   // Fetch agent JWT and persist subscription info to localStorage on mount
   useEffect(() => {
@@ -64,9 +104,14 @@ function ChatContent() {
           localStorage.setItem('subscription', subType);
           // user/team/is — true if user belongs to a team
           localStorage.setItem('user/team/is', data.isTeamMember ? 'true' : 'false');
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          console.error('Failed to fetch agent token:', res.status, errData);
+          showError('Failed to initialize session. Some features may be unavailable.');
         }
       } catch (err) {
         console.error('Failed to fetch agent token:', err);
+        showError('Network error initializing session. Please refresh the page.');
       }
     }
     initAgentToken();
@@ -104,16 +149,24 @@ function ChatContent() {
   const fetchConversations = async () => {
     try {
       const res = await fetch('/api/chat/conversations');
+      if (!res.ok) {
+        console.error('Conversations fetch failed with status', res.status);
+        showError('Failed to load conversations. Please refresh the page.');
+        return;
+      }
       const data = await res.json();
       if (data.conversations) {
-        setConversations(data.conversations.map((c: any) => ({
-          ...c,
-          createdAt: new Date(c.createdAt),
-          preview: c.title, // Use title as preview for now
-        })));
+        setConversations(
+          data.conversations.map((c: any) => ({
+            ...c,
+            createdAt: new Date(c.createdAt),
+            preview: c.title,
+          })),
+        );
       }
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
+      showError('Network error loading conversations. Please refresh the page.');
     } finally {
       setIsLoading(false);
     }
@@ -122,17 +175,23 @@ function ChatContent() {
   const fetchMessages = async (id: string) => {
     try {
       const res = await fetch(`/api/chat/conversations?conversationId=${id}`);
+      if (!res.ok) {
+        console.error('Messages fetch failed with status', res.status);
+        showError('Failed to load messages for this conversation.');
+        return;
+      }
       const data = await res.json();
       if (data.messages) {
         setMessages(data.messages);
         // Sync the user-message counter from persisted data
         const humanCount = (data.messages as { role: string }[]).filter(
-          (m) => m.role === 'user'
+          (m) => m.role === 'user',
         ).length;
         setUserMessageCount(humanCount);
       }
     } catch (error) {
       console.error('Failed to fetch messages:', error);
+      showError('Network error loading messages. Please try again.');
     }
   };
 
@@ -150,13 +209,21 @@ function ChatContent() {
 
   const handleDeleteConversation = async (id: string) => {
     try {
-      await fetch(`/api/chat/conversations?conversationId=${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/chat/conversations?conversationId=${id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        showError(errData.error || 'Failed to delete conversation.');
+        return;
+      }
       if (activeId === id) {
         handleNewConversation();
       }
       fetchConversations();
     } catch (error) {
       console.error('Failed to delete conversation:', error);
+      showError('Network error deleting conversation. Please try again.');
     }
   };
 
@@ -167,6 +234,7 @@ function ChatContent() {
     setInputValue('');
     setIsStreaming(true);
     setStatus('Initializing...');
+    dismissError();
 
     // Optimistically add user message
     const userMessage: Message = {
@@ -191,7 +259,7 @@ function ChatContent() {
         headers: {
           'Content-Type': 'application/json',
           // Forward the Agent JWT to the Next.js proxy, which relays it to Python
-          ...(agentToken ? { 'Authorization': `Bearer ${agentToken}` } : {}),
+          ...(agentToken ? { Authorization: `Bearer ${agentToken}` } : {}),
         },
         body: JSON.stringify({
           message: text,
@@ -203,19 +271,25 @@ function ChatContent() {
       if (!response.ok) {
         // Handle message-limit or other structured errors
         const errData = await response.json().catch(() => ({}));
+
+        // Revert optimistic messages on any non-streaming failure
+        setMessages((prev) =>
+          prev
+            .filter((m) => m.id !== userMessage.id)
+            .filter((m) => m.id !== assistantMessageId),
+        );
+        setUserMessageCount((c) => Math.max(0, c - 1));
+
         if (errData.code === 'MESSAGE_LIMIT_EXCEEDED') {
-          // Revert optimistic user message and counter
-          setMessages((prev) => prev.filter((m) => m.id !== userMessage.id).filter((m) => m.id !== assistantMessageId));
-          setUserMessageCount((c) => Math.max(0, c - 1));
           throw new Error(
-            `You've reached the message limit for this conversation. Start a new conversation to continue.`
+            `You've reached the message limit for this conversation. Start a new conversation to continue.`,
           );
         }
-        throw new Error(errData.error || 'Failed to send message');
+        throw new Error(errData.error || `Request failed (${response.status})`);
       }
 
       const reader = response.body?.getReader();
-      if (!reader) throw new Error('No reader available');
+      if (!reader) throw new Error('No response stream available.');
 
       const decoder = new TextDecoder();
       let assistantContent = '';
@@ -231,7 +305,7 @@ function ChatContent() {
           if (line.startsWith('data: ')) {
             try {
               const data = JSON.parse(line.substring(6));
-              
+
               if (data.type === 'metadata' && data.conversationId) {
                 if (!activeId) {
                   setActiveId(data.conversationId);
@@ -246,29 +320,43 @@ function ChatContent() {
                   prev.map((msg) =>
                     msg.id === assistantMessageId
                       ? { ...msg, content: assistantContent }
-                      : msg
-                  )
+                      : msg,
+                  ),
                 );
               } else if (data.type === 'done') {
                 setIsStreaming(false);
                 setStatus(null);
               } else if (data.type === 'error') {
-                throw new Error(data.message);
+                // ── BUG FIX: the SSE error field is 'content', not 'message' ──
+                throw new Error(
+                  data.content || 'The AI agent encountered an error.',
+                );
               }
             } catch (e) {
-              // Ignore partial chunks
+              // Re-throw intentional errors; ignore partial chunk parse failures
+              if (e instanceof Error && e.message !== 'Unexpected end of JSON input') {
+                throw e;
+              }
             }
           }
         }
       }
     } catch (error: any) {
       console.error('Chat error:', error);
+      const errorText = error.message || 'Something went wrong. Please try again.';
+
+      // Show the error in the toast and replace the empty assistant bubble with
+      // an error indicator so the conversation history remains coherent.
+      showError(errorText);
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === assistantMessageId
-            ? { ...msg, content: `Error: ${error.message || 'Something went wrong.'}` }
-            : msg
-        )
+            ? {
+                ...msg,
+                content: `⚠️ ${errorText}`,
+              }
+            : msg,
+        ),
       );
     } finally {
       setIsStreaming(false);
@@ -303,9 +391,9 @@ function ChatContent() {
                </p>
              </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
-             <button 
+             <button
               title="Chat Information"
               aria-label="Chat Information"
               className="p-2 hover:bg-gray-100 dark:hover:bg-gray-900 rounded-lg text-gray-400 transition-colors"
@@ -321,19 +409,19 @@ function ChatContent() {
             {messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center space-y-6">
                 <Image
-                                  src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
-                                  alt="Nithi AI Logo"
-                                  width={100}
-                                  height={100}
-                                  className="object-contain"
-                                />
+                  src="/ChatGPT_Image_Mar_29__2026__09_52_57_PM-removebg-preview.png"
+                  alt="Nithi AI Logo"
+                  width={100}
+                  height={100}
+                  className="object-contain"
+                />
                 <div className="space-y-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
                   <h2 className="text-2xl font-bold tracking-tight">How can I help you with Sri Lankan law today?</h2>
                   <p className="text-muted-foreground text-sm max-w-md mx-auto">
                     Ask questions about the Constitution, Civil Procedure, Penal Code, or any other statute.
                   </p>
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg mt-8 text-left animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
                   {[
                     "What are my fundamental rights under the Constitution?",
@@ -374,8 +462,6 @@ function ChatContent() {
           </div>
         </div>
 
-        {/* Status is now shown inline inside the assistant bubble — no separate strip needed */}
-
         {/* Input Area */}
         <div className="relative">
           <div className="absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-white dark:from-gray-950 to-transparent pointer-events-none" />
@@ -393,6 +479,11 @@ function ChatContent() {
           />
         </div>
       </main>
+
+      {/* Error Toast */}
+      {errorMessage && (
+        <ErrorToast message={errorMessage} onDismiss={dismissError} />
+      )}
     </div>
   );
 }

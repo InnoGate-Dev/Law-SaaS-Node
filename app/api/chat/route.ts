@@ -296,36 +296,54 @@ export async function POST(request: NextRequest) {
           ),
         );
 
+        // Buffer for incomplete SSE lines — prevents partial JSON from being
+        // forwarded to the client when a large payload is split across TCP chunks.
+        let lineBuffer = "";
+
         try {
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
 
-            const chunk = decoder.decode(value);
-            controller.enqueue(encoder.encode(chunk));
+            // Append newly received bytes to the line buffer
+            lineBuffer += decoder.decode(value, { stream: true });
 
-            // Accumulate assistant content for DB saving
-            const lines = chunk.split("\n");
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                try {
-                  const data = JSON.parse(line.substring(6));
-                  if (data.type === "token" && data.content) {
-                    fullAssistantContent += data.content;
+            // Process all complete SSE messages (terminated by double newline)
+            let boundary: number;
+            while ((boundary = lineBuffer.indexOf("\n\n")) !== -1) {
+              const completeEvent = lineBuffer.slice(0, boundary + 2); // include \n\n
+              lineBuffer = lineBuffer.slice(boundary + 2);
+
+              // Forward the complete event to the client
+              controller.enqueue(encoder.encode(completeEvent));
+
+              // Parse lines within the event for DB accumulation
+              for (const line of completeEvent.split("\n")) {
+                if (line.startsWith("data: ")) {
+                  try {
+                    const data = JSON.parse(line.substring(6));
+                    if (data.type === "token" && data.content) {
+                      fullAssistantContent += data.content;
+                    }
+                    if (data.type === "error") {
+                      logger.warn("chat", "Agent stream reported an error", {
+                        userId: user.id,
+                        conversationId,
+                        code: data.code,
+                        content: data.content,
+                      });
+                    }
+                  } catch {
+                    // Ignore parsing errors — should not happen for complete events
                   }
-                  if (data.type === "error") {
-                    logger.warn("chat", "Agent stream reported an error", {
-                      userId: user.id,
-                      conversationId,
-                      code: data.code,
-                      content: data.content,
-                    });
-                  }
-                } catch {
-                  // Ignore parsing errors for partial chunks
                 }
               }
             }
+          }
+
+          // Flush any remaining buffered bytes (edge case: stream ended without final \n\n)
+          if (lineBuffer.trim()) {
+            controller.enqueue(encoder.encode(lineBuffer));
           }
         } catch (err: unknown) {
           const errMsg = err instanceof Error ? err.message : String(err);

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/db/queries";
 import {
   createConversation,
-  getConversation,
   getNextSeq,
   saveMessage,
   getChatHistoryForAgent,
@@ -110,14 +109,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Snapshot the conversationId — used in async closures below
+  const resolvedConversationId = conversationId!;
+
   // ── Free-plan message limit ────────────────────────────────────────────────
   if (!isPro) {
     try {
-      const userMsgCount = await countUserMessages(conversationId!);
+      const userMsgCount = await countUserMessages(resolvedConversationId);
       if (userMsgCount >= FREE_MESSAGE_LIMIT) {
         logger.info("chat", "Free plan message limit reached", {
           userId: user.id,
-          conversationId,
+          conversationId: resolvedConversationId,
           count: userMsgCount,
         });
         return NextResponse.json(
@@ -134,7 +136,7 @@ export async function POST(request: NextRequest) {
       const errMsg = err instanceof Error ? err.message : String(err);
       logger.error("chat", "Failed to count user messages", {
         userId: user.id,
-        conversationId,
+        conversationId: resolvedConversationId,
         error: errMsg,
       });
       return NextResponse.json(
@@ -147,12 +149,12 @@ export async function POST(request: NextRequest) {
   // ── Load history ──────────────────────────────────────────────────────────
   let history: { role: "user" | "assistant"; content: string }[] = [];
   try {
-    history = await getChatHistoryForAgent(conversationId!);
+    history = await getChatHistoryForAgent(resolvedConversationId);
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
     logger.warn("chat", "Failed to load chat history — proceeding without it", {
       userId: user.id,
-      conversationId,
+      conversationId: resolvedConversationId,
       error: errMsg,
     });
     // Non-fatal: continue with empty history
@@ -160,19 +162,22 @@ export async function POST(request: NextRequest) {
 
   // ── Save the user message ─────────────────────────────────────────────────
   try {
-    const userSeq = await getNextSeq(conversationId!);
+    const userSeq = await getNextSeq(resolvedConversationId);
     await saveMessage({
-      conversationId: conversationId!,
+      conversationId: resolvedConversationId,
       role: "user",
       content: message,
       seq: userSeq,
     });
-    logger.debug("chat", "User message saved", { userId: user.id, conversationId });
+    logger.debug("chat", "User message saved", {
+      userId: user.id,
+      conversationId: resolvedConversationId,
+    });
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
     logger.error("chat", "Failed to save user message", {
       userId: user.id,
-      conversationId,
+      conversationId: resolvedConversationId,
       error: errMsg,
     });
     return NextResponse.json(
@@ -192,7 +197,7 @@ export async function POST(request: NextRequest) {
 
     logger.info("chat", "Sending request to AI agent", {
       userId: user.id,
-      conversationId,
+      conversationId: resolvedConversationId,
       endpoint: agentEndpoint,
       useReasoning,
     });
@@ -215,7 +220,7 @@ export async function POST(request: NextRequest) {
         },
         body: JSON.stringify({
           message,
-          session_id: conversationId,
+          session_id: resolvedConversationId,
           history,
           reasoning: useReasoning,
         }),
@@ -229,7 +234,7 @@ export async function POST(request: NextRequest) {
       const err = await chatResponse.text();
       logger.error("chat", "Agent setup request failed", {
         userId: user.id,
-        conversationId,
+        conversationId: resolvedConversationId,
         status: chatResponse.status,
         body: err.slice(0, 500),
       });
@@ -240,7 +245,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Open the SSE stream from the agent
-    const streamUrl = `${agentUrl}/api/chat/${conversationId}/stream`;
+    const streamUrl = `${agentUrl}/api/chat/${resolvedConversationId}/stream`;
 
     const streamController = new AbortController();
     const streamTimeout = setTimeout(
@@ -258,7 +263,7 @@ export async function POST(request: NextRequest) {
       const errMsg = err instanceof Error ? err.message : String(err);
       logger.error("chat", "Failed to connect to agent stream", {
         userId: user.id,
-        conversationId,
+        conversationId: resolvedConversationId,
         error: errMsg,
       });
       return NextResponse.json(
@@ -271,7 +276,7 @@ export async function POST(request: NextRequest) {
       clearTimeout(streamTimeout);
       logger.error("chat", "Agent stream response not OK", {
         userId: user.id,
-        conversationId,
+        conversationId: resolvedConversationId,
         status: agentStreamResponse.status,
       });
       return NextResponse.json(
@@ -280,126 +285,150 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Set up proxying the stream
-    const encoder = new TextEncoder();
+    // ── Phase 1: Fully consume the agent SSE stream ──────────────────────────
+    // We buffer ALL complete SSE events in memory before saving to DB or
+    // sending to the client. This guarantees the DB write cannot be abandoned
+    // by the runtime (which can happen if you `await` inside ReadableStream.start).
     const decoder = new TextDecoder();
     const reader = agentStreamResponse.body.getReader();
-
+    const bufferedEvents: string[] = []; // complete SSE events (each ends with \n\n)
     let fullAssistantContent = "";
+    let lineBuffer = "";
+    let streamError: string | null = null;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        lineBuffer += decoder.decode(value, { stream: true });
+
+        // Only process complete SSE messages (terminated by \n\n)
+        let boundary: number;
+        while ((boundary = lineBuffer.indexOf("\n\n")) !== -1) {
+          const completeEvent = lineBuffer.slice(0, boundary + 2);
+          lineBuffer = lineBuffer.slice(boundary + 2);
+          bufferedEvents.push(completeEvent);
+
+          // Parse event lines to extract assistant content
+          for (const line of completeEvent.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            try {
+              const data = JSON.parse(line.substring(6));
+
+              // Primary: capture the prose answer from the token event
+              if (data.type === "token" && data.content) {
+                fullAssistantContent += data.content;
+              }
+
+              // Fallback: if token was empty/missing, use full_answer from
+              // structured_output (handles edge-case LLM responses)
+              if (
+                data.type === "structured_output" &&
+                data.content?.full_answer &&
+                !fullAssistantContent
+              ) {
+                fullAssistantContent = data.content.full_answer;
+              }
+
+              if (data.type === "error") {
+                streamError = data.content ?? "Agent error";
+                logger.warn("chat", "Agent stream reported an error", {
+                  userId: user.id,
+                  conversationId: resolvedConversationId,
+                  code: data.code,
+                  content: data.content,
+                });
+              }
+            } catch {
+              // Ignore parse errors — should never happen for complete events
+            }
+          }
+        }
+      }
+
+      // Flush any remaining bytes (edge case: stream ended without final \n\n)
+      if (lineBuffer.trim()) {
+        bufferedEvents.push(lineBuffer);
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      logger.error("chat", "Stream reader error", {
+        userId: user.id,
+        conversationId: resolvedConversationId,
+        error: errMsg,
+      });
+      streamError = "The connection to the AI agent was interrupted. Please try again.";
+    } finally {
+      clearTimeout(streamTimeout);
+    }
+
+    // ── Phase 2: Save assistant message to DB (synchronous, guaranteed) ──────
+    // This runs BEFORE we start streaming back to the client, ensuring the
+    // runtime cannot kill the process before the write completes.
+    if (fullAssistantContent) {
+      try {
+        const assistantSeq = await getNextSeq(resolvedConversationId);
+        await saveMessage({
+          conversationId: resolvedConversationId,
+          role: "assistant",
+          content: fullAssistantContent,
+          seq: assistantSeq,
+        });
+        logger.info("chat", "Assistant message saved", {
+          userId: user.id,
+          conversationId: resolvedConversationId,
+          contentLength: fullAssistantContent.length,
+        });
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        logger.error("chat", "Failed to save assistant message", {
+          userId: user.id,
+          conversationId: resolvedConversationId,
+          error: errMsg,
+        });
+        // Non-fatal: we still want to deliver the response to the client
+      }
+    } else {
+      logger.warn(
+        "chat",
+        "Stream ended with no assistant content — message not saved",
+        { userId: user.id, conversationId: resolvedConversationId },
+      );
+    }
+
+    // ── Phase 3: Stream buffered events to the client ─────────────────────────
+    const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
-      async start(controller) {
-        // First, send the conversationId so the frontend knows which chat it belongs to
+      start(controller) {
+        // Always send metadata first so the frontend knows the conversationId
         controller.enqueue(
           encoder.encode(
-            `data: ${JSON.stringify({ type: "metadata", conversationId })}\n\n`,
+            `data: ${JSON.stringify({ type: "metadata", conversationId: resolvedConversationId })}\n\n`,
           ),
         );
 
-        // Buffer for incomplete SSE lines — prevents partial JSON from being
-        // forwarded to the client when a large payload is split across TCP chunks.
-        let lineBuffer = "";
-
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            // Append newly received bytes to the line buffer
-            lineBuffer += decoder.decode(value, { stream: true });
-
-            // Process all complete SSE messages (terminated by double newline)
-            let boundary: number;
-            while ((boundary = lineBuffer.indexOf("\n\n")) !== -1) {
-              const completeEvent = lineBuffer.slice(0, boundary + 2); // include \n\n
-              lineBuffer = lineBuffer.slice(boundary + 2);
-
-              // Forward the complete event to the client
-              controller.enqueue(encoder.encode(completeEvent));
-
-              // Parse lines within the event for DB accumulation
-              for (const line of completeEvent.split("\n")) {
-                if (line.startsWith("data: ")) {
-                  try {
-                    const data = JSON.parse(line.substring(6));
-                    if (data.type === "token" && data.content) {
-                      fullAssistantContent += data.content;
-                    }
-                    if (data.type === "error") {
-                      logger.warn("chat", "Agent stream reported an error", {
-                        userId: user.id,
-                        conversationId,
-                        code: data.code,
-                        content: data.content,
-                      });
-                    }
-                  } catch {
-                    // Ignore parsing errors — should not happen for complete events
-                  }
-                }
-              }
-            }
-          }
-
-          // Flush any remaining buffered bytes (edge case: stream ended without final \n\n)
-          if (lineBuffer.trim()) {
-            controller.enqueue(encoder.encode(lineBuffer));
-          }
-        } catch (err: unknown) {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          logger.error("chat", "Stream reader error", {
-            userId: user.id,
-            conversationId,
-            error: errMsg,
-          });
-          // Send an error event to the client before closing the stream
-          try {
-            controller.enqueue(
-              encoder.encode(
-                `data: ${JSON.stringify({
-                  type: "error",
-                  content:
-                    "The connection to the AI agent was interrupted. Please try again.",
-                  code: "STREAM_READ_ERROR",
-                })}\n\n`,
-              ),
-            );
-          } catch {
-            // Controller may already be closed — ignore
-          }
-        } finally {
-          clearTimeout(streamTimeout);
-          // Save assistant message to DB
-          if (fullAssistantContent) {
-            try {
-              const assistantSeq = await getNextSeq(conversationId!);
-              await saveMessage({
-                conversationId: conversationId!,
-                role: "assistant",
-                content: fullAssistantContent,
-                seq: assistantSeq,
-              });
-              logger.info("chat", "Assistant message saved", {
-                userId: user.id,
-                conversationId,
-                contentLength: fullAssistantContent.length,
-              });
-            } catch (err: unknown) {
-              const errMsg = err instanceof Error ? err.message : String(err);
-              logger.error("chat", "Failed to save assistant message", {
-                userId: user.id,
-                conversationId,
-                error: errMsg,
-              });
-            }
-          } else {
-            logger.warn("chat", "Stream ended with no assistant content — message not saved", {
-              userId: user.id,
-              conversationId,
-            });
-          }
-          controller.close();
+        // Replay all buffered events
+        for (const event of bufferedEvents) {
+          controller.enqueue(encoder.encode(event));
         }
+
+        // If there was a stream-level error and no error event was buffered,
+        // inject one now so the client can show it
+        if (streamError && !bufferedEvents.some((e) => e.includes('"type":"error"'))) {
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({
+                type: "error",
+                content: streamError,
+                code: "STREAM_READ_ERROR",
+              })}\n\n`,
+            ),
+          );
+        }
+
+        controller.close();
       },
     });
 
@@ -414,7 +443,7 @@ export async function POST(request: NextRequest) {
     const errMsg = error instanceof Error ? error.message : String(error);
     logger.error("chat", "Chat API unhandled error", {
       userId: user.id,
-      conversationId,
+      conversationId: resolvedConversationId,
       error: errMsg,
     });
     return NextResponse.json(

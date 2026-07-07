@@ -390,11 +390,28 @@ export async function POST(request: NextRequest) {
         // Non-fatal: we still want to deliver the response to the client
       }
     } else {
-      logger.warn(
-        "chat",
-        "Stream ended with no assistant content — message not saved",
-        { userId: user.id, conversationId: resolvedConversationId },
-      );
+      // Distinguish between an agent-reported error and a genuinely empty response
+      if (streamError) {
+        logger.warn(
+          "chat",
+          "Stream ended with no assistant content due to agent error — message not saved",
+          {
+            userId: user.id,
+            conversationId: resolvedConversationId,
+            agentError: streamError,
+          },
+        );
+      } else {
+        logger.warn(
+          "chat",
+          "Stream ended with no assistant content (no error reported) — message not saved",
+          {
+            userId: user.id,
+            conversationId: resolvedConversationId,
+            bufferedEventCount: bufferedEvents.length,
+          },
+        );
+      }
     }
 
     // ── Phase 3: Stream buffered events to the client ─────────────────────────

@@ -294,48 +294,60 @@ function ChatContent() {
       const decoder = new TextDecoder();
       let assistantContent = '';
 
+      // Buffer for incomplete SSE lines — a large JSON payload can arrive
+      // split across multiple read() calls; we only parse complete events.
+      let lineBuffer = '';
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n');
+        lineBuffer += decoder.decode(value, { stream: true });
 
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.substring(6));
+        // Process all complete SSE messages (terminated by double newline)
+        let boundary: number;
+        while ((boundary = lineBuffer.indexOf('\n\n')) !== -1) {
+          const completeEvent = lineBuffer.slice(0, boundary + 2);
+          lineBuffer = lineBuffer.slice(boundary + 2);
 
-              if (data.type === 'metadata' && data.conversationId) {
-                if (!activeId) {
-                  setActiveId(data.conversationId);
-                  fetchConversations(); // Refresh list to show new chat
+          for (const line of completeEvent.split('\n')) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.substring(6));
+
+                if (data.type === 'metadata' && data.conversationId) {
+                  if (!activeId) {
+                    setActiveId(data.conversationId);
+                    fetchConversations();
+                  }
+                } else if (data.type === 'status') {
+                  setStatus(data.content);
+                } else if (data.type === 'token') {
+                  setStatus(null);
+                  assistantContent += data.content;
+                  setMessages((prev) =>
+                    prev.map((msg) =>
+                      msg.id === assistantMessageId
+                        ? { ...msg, content: assistantContent }
+                        : msg,
+                    ),
+                  );
+                } else if (data.type === 'done') {
+                  setIsStreaming(false);
+                  setStatus(null);
+                } else if (data.type === 'error') {
+                  throw new Error(
+                    data.content || 'The AI agent encountered an error.',
+                  );
                 }
-              } else if (data.type === 'status') {
-                setStatus(data.content);
-              } else if (data.type === 'token') {
-                setStatus(null); // Clear status once we start receiving content
-                assistantContent += data.content;
-                setMessages((prev) =>
-                  prev.map((msg) =>
-                    msg.id === assistantMessageId
-                      ? { ...msg, content: assistantContent }
-                      : msg,
-                  ),
-                );
-              } else if (data.type === 'done') {
-                setIsStreaming(false);
-                setStatus(null);
-              } else if (data.type === 'error') {
-                // ── BUG FIX: the SSE error field is 'content', not 'message' ──
-                throw new Error(
-                  data.content || 'The AI agent encountered an error.',
-                );
-              }
-            } catch (e) {
-              // Re-throw intentional errors; ignore partial chunk parse failures
-              if (e instanceof Error && e.message !== 'Unexpected end of JSON input') {
-                throw e;
+              } catch (e) {
+                // Re-throw intentional errors; ignore stray parse failures
+                if (
+                  e instanceof Error &&
+                  e.message !== 'Unexpected end of JSON input'
+                ) {
+                  throw e;
+                }
               }
             }
           }

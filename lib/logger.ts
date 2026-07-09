@@ -7,6 +7,9 @@
  *   import { logger } from '@/lib/logger';
  *   logger.info('Chat API', 'Created conversation', { conversationId });
  *   logger.error('Chat API', 'DB save failed', { error: err.message });
+ *
+ * To thread a request trace ID through all log lines for one request:
+ *   logger.info('chat', 'Phase 1 started', { requestId, conversationId });
  */
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';

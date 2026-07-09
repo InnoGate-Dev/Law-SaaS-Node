@@ -9,11 +9,17 @@ import {
 } from "@/lib/db/chat-queries";
 import { logger } from "@/lib/logger";
 
+// ── Vercel / Next.js route config ─────────────────────────────────────────────
+// maxDuration: allow up to 300 seconds (5 min) for the AI agent to respond.
+// Without this, Vercel kills the route at 60 s (Hobby) or 15 s (Edge runtime).
+// Requires Vercel Pro plan for values > 60 s. Set to 60 if on Hobby plan.
+export const maxDuration = 300;
+
 // Free-plan: maximum human messages allowed per conversation
 const FREE_MESSAGE_LIMIT = 10;
 
-// Agent fetch timeout in milliseconds — prevents hanging connections
-const AGENT_FETCH_TIMEOUT_MS = 90_000;
+// Agent fetch timeout — must be less than maxDuration (leave ~30 s headroom)
+const AGENT_FETCH_TIMEOUT_MS = 270_000;
 
 export async function POST(request: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────

@@ -85,6 +85,7 @@ function ChatContent() {
   const isPro = subscription === 'pro-individual' || subscription === 'pro-team';
   // Free plan: 10 messages per conversation
   const FREE_MESSAGE_LIMIT = 10;
+  
   const messageLimit = isPro ? Infinity : FREE_MESSAGE_LIMIT;
 
   const showError = (msg: string) => setErrorMessage(msg);
@@ -230,15 +231,20 @@ function ChatContent() {
   const handleSend = async (textOverride?: string) => {
     const text = textOverride || inputValue;
     if (!text.trim() || isStreaming) return;
+    
+    const currentConversationId = activeId || crypto.randomUUID();
+
+    if (!activeId) {
+      setActiveId(currentConversationId);
+    }
 
     setInputValue('');
     setIsStreaming(true);
     setStatus('Initializing...');
     dismissError();
-
     // Optimistically add user message
     const userMessage: Message = {
-      id: crypto.randomUUID(),
+      id: currentConversationId,
       role: 'user',
       content: text,
     };

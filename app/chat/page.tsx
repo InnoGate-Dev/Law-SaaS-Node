@@ -308,7 +308,8 @@ function ChatContent() {
         const { done, value } = await reader.read();
         if (done) break;
 
-        lineBuffer += decoder.decode(value, { stream: true });
+        // Normalise CRLF → LF so sse_starlette's \r\r\n endings become \n\n
+        lineBuffer += decoder.decode(value, { stream: true }).replace(/\r/g, '');
 
         // Process all complete SSE messages (terminated by double newline)
         let boundary: number;
@@ -318,9 +319,15 @@ function ChatContent() {
 
           for (const line of completeEvent.split('\n')) {
             if (line.startsWith('data: ')) {
+              let data: any;
               try {
-                const data = JSON.parse(line.substring(6));
+                data = JSON.parse(line.substring(6).trim());
+              } catch {
+                // Non-JSON line (retry:, :ping, etc.) — skip silently
+                continue;
+              }
 
+              try {
                 if (data.type === 'metadata' && data.conversationId) {
                   if (!activeId) {
                     setActiveId(data.conversationId);
@@ -347,13 +354,8 @@ function ChatContent() {
                   );
                 }
               } catch (e) {
-                // Re-throw intentional errors; ignore stray parse failures
-                if (
-                  e instanceof Error &&
-                  e.message !== 'Unexpected end of JSON input'
-                ) {
-                  throw e;
-                }
+                // Re-throw only intentional (non-parse) errors
+                throw e;
               }
             }
           }

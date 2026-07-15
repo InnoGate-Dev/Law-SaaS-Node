@@ -1,0 +1,104 @@
+$ next dev --turbopack
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+   ▲ Next.js 15.6.0-canary.59 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.100:3000
+   - Environments: .env
+   - Experiments (use with caution):
+     ✓ ppr
+     ✓ rdcForNavigations (enabled by `experimental.ppr`)
+
+ ✓ Starting...
+ ✓ Compiled middleware in 411ms
+ ✓ Ready in 2.6s
+ ○ Compiling /chat ...
+ ✓ Compiled /chat in 9.6s
+ ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+ GET /chat 200 in 11130ms
+ ○ Compiling /api/agent-token ...
+ ✓ Compiled /api/agent-token in 1979ms
+[law-agent] 2026-07-15T14:35:53.407Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":4}
+ GET /api/chat/conversations 200 in 2797ms
+[law-agent] 2026-07-15T14:35:53.558Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 2950ms
+ ✓ Compiled /api/user in 502ms
+ GET /api/user 200 in 671ms
+ GET /chat 200 in 362ms
+[law-agent] 2026-07-15T14:39:31.815Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 256ms
+[law-agent] 2026-07-15T14:39:31.871Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":4}
+ GET /api/chat/conversations 200 in 289ms
+ GET /api/user 200 in 138ms
+[law-agent] 2026-07-15T14:39:34.642Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"8a4f0216-c435-4dbe-916f-f428084cb7fa","count":1}
+ GET /api/chat/conversations?conversationId=8a4f0216-c435-4dbe-916f-f428084cb7fa 200 in 250ms
+[law-agent] 2026-07-15T14:39:35.947Z | INFO  | conversations | Conversation deleted | {"userId":2,"conversationId":"8a4f0216-c435-4dbe-916f-f428084cb7fa"}
+ DELETE /api/chat/conversations?conversationId=8a4f0216-c435-4dbe-916f-f428084cb7fa 200 in 255ms
+[law-agent] 2026-07-15T14:39:36.205Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":3}
+ GET /api/chat/conversations 200 in 254ms
+[law-agent] 2026-07-15T14:39:36.710Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"f8850c76-d3d8-49b3-a29c-d65996629cfd","count":1}
+ GET /api/chat/conversations?conversationId=f8850c76-d3d8-49b3-a29c-d65996629cfd 200 in 253ms
+[law-agent] 2026-07-15T14:39:37.807Z | INFO  | conversations | Conversation deleted | {"userId":2,"conversationId":"f8850c76-d3d8-49b3-a29c-d65996629cfd"}
+ DELETE /api/chat/conversations?conversationId=f8850c76-d3d8-49b3-a29c-d65996629cfd 200 in 561ms
+[law-agent] 2026-07-15T14:39:38.066Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 255ms
+[law-agent] 2026-07-15T14:39:38.137Z | INFO  | conversations | Conversation deleted | {"userId":2,"conversationId":"f8850c76-d3d8-49b3-a29c-d65996629cfd"}
+ DELETE /api/chat/conversations?conversationId=f8850c76-d3d8-49b3-a29c-d65996629cfd 200 in 228ms
+[law-agent] 2026-07-15T14:39:38.391Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 250ms
+[law-agent] 2026-07-15T14:39:40.524Z | INFO  | conversations | Conversation deleted | {"userId":2,"conversationId":"55c40a43-1033-4d49-8315-0ef349fbb37c"}
+ DELETE /api/chat/conversations?conversationId=55c40a43-1033-4d49-8315-0ef349fbb37c 200 in 249ms
+[law-agent] 2026-07-15T14:39:40.776Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":1}
+ GET /api/chat/conversations 200 in 249ms
+[law-agent] 2026-07-15T14:39:42.144Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"595b5a69-ca8d-40d6-a286-9356453b175a","count":1}
+ GET /api/chat/conversations?conversationId=595b5a69-ca8d-40d6-a286-9356453b175a 200 in 257ms
+[law-agent] 2026-07-15T14:39:44.266Z | INFO  | conversations | Conversation deleted | {"userId":2,"conversationId":"595b5a69-ca8d-40d6-a286-9356453b175a"}
+ DELETE /api/chat/conversations?conversationId=595b5a69-ca8d-40d6-a286-9356453b175a 200 in 243ms
+[law-agent] 2026-07-15T14:39:44.518Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":0}
+ GET /api/chat/conversations 200 in 248ms
+ ✓ Compiled /api/chat in 207ms
+[law-agent] 2026-07-15T14:39:46.303Z | INFO  | chat | POST /api/chat received | {"requestId":"892P8EZN"}
+[law-agent] 2026-07-15T14:39:46.564Z | INFO  | chat | Created new conversation | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","title":"What are my fundamental rights under the Constitut..."}
+[law-agent] 2026-07-15T14:39:47.313Z | INFO  | chat | User message saved | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","messageId":"f9770341-ed37-4c7f-b83a-938cd38c5046","seq":0}
+[law-agent] 2026-07-15T14:39:47.313Z | INFO  | chat | Sending setup request to AI agent | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","agentUrl":"http://127.0.0.1:8000","endpoint":"/api/stdchat","useReasoning":false,"historyCount":0}
+[law-agent] 2026-07-15T14:39:47.326Z | INFO  | chat | Agent setup succeeded — opening SSE stream | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990"}
+[law-agent] 2026-07-15T14:39:47.333Z | INFO  | chat | Phase 1 started — streaming SSE to client | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990"}
+[law-agent] 2026-07-15T14:39:47.880Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":1}
+ GET /api/chat/conversations 200 in 541ms
+ POST /api/chat 200 in 22061ms
+[law-agent] 2026-07-15T14:40:08.361Z | INFO  | chat | Phase 2 — assistant message saved successfully | {"requestId":"892P8EZN","userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","seq":1,"contentLen":1732}
+ GET /chat 200 in 349ms
+[law-agent] 2026-07-15T14:40:49.602Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":1}
+ GET /api/chat/conversations 200 in 251ms
+[law-agent] 2026-07-15T14:40:49.637Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 292ms
+ GET /api/user 200 in 558ms
+[law-agent] 2026-07-15T14:40:50.926Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","count":2}
+ GET /api/chat/conversations?conversationId=8f4fe260-2670-42c0-98b1-cb3386446990 200 in 255ms
+[law-agent] 2026-07-15T14:41:23.881Z | INFO  | chat | POST /api/chat received | {"requestId":"9JPI3772"}
+[law-agent] 2026-07-15T14:41:24.142Z | INFO  | chat | Created new conversation | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","title":"what are the things that mentioned as human rigts ..."}
+[law-agent] 2026-07-15T14:41:24.658Z | INFO  | chat | User message saved | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","messageId":"2f69acad-b085-4fa4-8507-100e67f8950c","seq":0}
+[law-agent] 2026-07-15T14:41:24.658Z | INFO  | chat | Sending setup request to AI agent | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","agentUrl":"http://127.0.0.1:8000","endpoint":"/api/stdchat","useReasoning":false,"historyCount":0}
+[law-agent] 2026-07-15T14:41:24.663Z | INFO  | chat | Agent setup succeeded — opening SSE stream | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484"}
+[law-agent] 2026-07-15T14:41:24.668Z | INFO  | chat | Phase 1 started — streaming SSE to client | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484"}
+[law-agent] 2026-07-15T14:41:24.942Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 266ms
+ POST /api/chat 200 in 24759ms
+[law-agent] 2026-07-15T14:41:48.939Z | INFO  | chat | Phase 2 — assistant message saved successfully | {"requestId":"9JPI3772","userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","seq":1,"contentLen":1823}
+[law-agent] 2026-07-15T14:42:32.335Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"8f4fe260-2670-42c0-98b1-cb3386446990","count":2}
+ GET /api/chat/conversations?conversationId=8f4fe260-2670-42c0-98b1-cb3386446990 200 in 245ms
+[law-agent] 2026-07-15T14:42:33.684Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","count":2}
+ GET /api/chat/conversations?conversationId=4015b71d-e48d-4c40-891a-8ab910bf8484 200 in 273ms
+ GET /chat 200 in 374ms
+ GET /api/user 200 in 124ms
+[law-agent] 2026-07-15T14:42:36.692Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 272ms
+[law-agent] 2026-07-15T14:42:36.701Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 281ms
+[law-agent] 2026-07-15T14:42:37.855Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","count":2}
+ GET /api/chat/conversations?conversationId=4015b71d-e48d-4c40-891a-8ab910bf8484 200 in 282ms
+ GET /chat 200 in 360ms
+ GET /api/user 200 in 137ms
+[law-agent] 2026-07-15T14:43:36.855Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 242ms
+[law-agent] 2026-07-15T14:43:36.908Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 294ms

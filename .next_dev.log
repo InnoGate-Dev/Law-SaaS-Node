@@ -96,3 +96,9 @@ $ next dev --turbopack
  GET /api/chat/conversations 200 in 281ms
 [law-agent] 2026-07-15T14:42:37.855Z | INFO  | conversations | Fetched messages | {"userId":2,"conversationId":"4015b71d-e48d-4c40-891a-8ab910bf8484","count":2}
  GET /api/chat/conversations?conversationId=4015b71d-e48d-4c40-891a-8ab910bf8484 200 in 282ms
+ GET /chat 200 in 360ms
+ GET /api/user 200 in 137ms
+[law-agent] 2026-07-15T14:43:36.855Z | INFO  | agent-token | Agent token issued | {"userId":2,"subscriptionType":"free","isTeamMember":true}
+ GET /api/agent-token 200 in 242ms
+[law-agent] 2026-07-15T14:43:36.908Z | INFO  | conversations | Fetched conversation list | {"userId":2,"count":2}
+ GET /api/chat/conversations 200 in 294ms

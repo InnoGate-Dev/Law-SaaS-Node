@@ -342,6 +342,11 @@ function ChatContent() {
 
       const decoder = new TextDecoder();
       let assistantContent = '';
+      let chunkIndex = 0;
+
+      console.group('%c[AI Chat] SSE stream opened', 'color:#f59e0b;font-weight:bold');
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
 
       // Buffer for incomplete SSE lines — a large JSON payload can arrive
       // split across multiple read() calls; we only parse complete events.
@@ -349,10 +354,16 @@ function ChatContent() {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          console.log('%c[AI Chat] Stream done. Total chunks:', 'color:#6b7280', chunkIndex);
+          console.groupEnd();
+          break;
+        }
 
         // Normalise CRLF → LF so sse_starlette's \r\r\n endings become \n\n
-        lineBuffer += decoder.decode(value, { stream: true }).replace(/\r/g, '');
+        const rawChunk = decoder.decode(value, { stream: true });
+        console.log(`%c[AI Chat] Raw chunk #${++chunkIndex}:`, 'color:#3b82f6', JSON.stringify(rawChunk));
+        lineBuffer += rawChunk.replace(/\r/g, '');
 
         // Process all complete SSE messages (terminated by double newline)
         let boundary: number;
@@ -360,13 +371,23 @@ function ChatContent() {
           const completeEvent = lineBuffer.slice(0, boundary + 2);
           lineBuffer = lineBuffer.slice(boundary + 2);
 
+          console.log('%c[AI Chat] Complete SSE event:', 'color:#8b5cf6', JSON.stringify(completeEvent));
+
           for (const line of completeEvent.split('\n')) {
             if (line.startsWith('data: ')) {
               let data: any;
               try {
                 data = JSON.parse(line.substring(6).trim());
+                console.log('%c[AI Chat] Parsed SSE data:', 'color:#10b981', data);
+                console.log('  → type:', data.type);
+                console.log('  → content (raw):', data.content);
+                console.log('  → content type:', typeof data.content);
+                if (Array.isArray(data.content)) {
+                  console.warn('%c[AI Chat] ⚠ content is an Array!', 'color:#ef4444;font-weight:bold', data.content);
+                }
               } catch {
                 // Non-JSON line (retry:, :ping, etc.) — skip silently
+                console.log('%c[AI Chat] Non-JSON SSE line (skipped):', 'color:#9ca3af', line);
                 continue;
               }
 
@@ -382,7 +403,12 @@ function ChatContent() {
                   setStatus(null);
                   // Normalize content: in production the backend may send a
                   // JSON-serialised list of content blocks instead of plain text.
-                  assistantContent += normalizeTokenContent(data.content);
+                  const normalized = normalizeTokenContent(data.content);
+                  console.log('%c[AI Chat] Token received:', 'color:#f59e0b',
+                    '| raw:', JSON.stringify(data.content),
+                    '| normalized:', JSON.stringify(normalized)
+                  );
+                  assistantContent += normalized;
                   setMessages((prev) =>
                     prev.map((msg) =>
                       msg.id === assistantMessageId

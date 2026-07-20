@@ -64,6 +64,49 @@ function ErrorToast({ message, onDismiss }: ErrorToastProps) {
 
 // ── Main content ───────────────────────────────────────────────────────────────
 
+/**
+ * Normalize a token `content` value that may arrive from the backend as a
+ * JSON-serialised list of content blocks instead of a plain string.
+ *
+ * In production the LLM (e.g. DeepSeek Reasoner) sometimes returns:
+ *   [{"type": "text", "text": "The actual answer"}]
+ * …which the backend serialises into the SSE token as-is, so the frontend
+ * receives a string that looks like JSON.  We detect this and collapse it
+ * back to readable text before appending to the chat bubble.
+ */
+function normalizeTokenContent(content: unknown): string {
+  if (typeof content === 'string') {
+    const trimmed = content.trim();
+    // Looks like a JSON array — try to parse and flatten
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((block: unknown) => {
+              if (typeof block === 'object' && block !== null) {
+                const b = block as Record<string, unknown>;
+                // Prefer "text", then "content", then fall back to stringify
+                return typeof b.text === 'string'
+                  ? b.text
+                  : typeof b.content === 'string'
+                  ? b.content
+                  : JSON.stringify(block);
+              }
+              return String(block);
+            })
+            .join('');
+        }
+      } catch {
+        // Not valid JSON — treat as a plain string
+      }
+    }
+    return content;
+  }
+  // Fallback: unexpected type
+  return String(content ?? '');
+}
+
 function ChatContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -337,7 +380,9 @@ function ChatContent() {
                   setStatus(data.content);
                 } else if (data.type === 'token') {
                   setStatus(null);
-                  assistantContent += data.content;
+                  // Normalize content: in production the backend may send a
+                  // JSON-serialised list of content blocks instead of plain text.
+                  assistantContent += normalizeTokenContent(data.content);
                   setMessages((prev) =>
                     prev.map((msg) =>
                       msg.id === assistantMessageId

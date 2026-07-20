@@ -21,9 +21,83 @@ interface MessageBubbleProps {
   agentStatus?: string | null;
 }
 
-// Clean up ```markdown fences if present
+// Convert a structured JSON answer object to readable Markdown
+function jsonAnswerToMarkdown(parsed: Record<string, unknown>): string {
+  const lines: string[] = [];
+
+  const summary =
+    (parsed.executive_summary as string) ||
+    (parsed.summary as string) ||
+    (parsed.answer as string);
+  if (summary) lines.push(`## Summary\n\n${summary}\n`);
+
+  const subAnswers = (parsed.sub_answers || parsed.answers) as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(subAnswers)) {
+    subAnswers.forEach((sub, idx) => {
+      const question =
+        (sub.question_addressed as string) ||
+        (sub.question as string) ||
+        `Question ${idx + 1}`;
+      const answer = (sub.answer as string) || (sub.content as string) || '';
+      const sources = (sub.cited_sources || sub.sources) as string[] | undefined;
+
+      lines.push(`### ${question}\n\n${answer}\n`);
+      if (Array.isArray(sources) && sources.length > 0) {
+        lines.push('**Sources:**');
+        sources.forEach((s) => lines.push(`- ${s}`));
+        lines.push('');
+      }
+    });
+  }
+
+  if (lines.length === 0) {
+    // Generic fallback — use any text-like field
+    const fallback =
+      (parsed.output as string) ||
+      (parsed.text as string) ||
+      (parsed.content as string) ||
+      (parsed.response as string);
+    return fallback ?? JSON.stringify(parsed, null, 2);
+  }
+
+  return lines.join('\n');
+}
+
+// Clean up code fences and convert JSON-structured responses to Markdown
 function cleanContent(content: string) {
-  return content.replace(/^```markdown\n/, '').replace(/\n```$/, '');
+  const stripped = content.trim();
+
+  // Strip ```markdown ... ``` fences
+  const markdownFence = stripped.match(/^```(?:markdown|MARKDOWN)\s*\n([\s\S]*?)\n?```\s*$/);
+  if (markdownFence) return markdownFence[1].trim();
+
+  // Strip ```json ... ``` fences and convert the JSON to Markdown
+  const jsonFence = stripped.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
+  if (jsonFence) {
+    try {
+      const parsed = JSON.parse(jsonFence[1].trim());
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        return jsonAnswerToMarkdown(parsed as Record<string, unknown>);
+      }
+    } catch {
+      // Not valid JSON — fall through and return the inner text
+      return jsonFence[1].trim();
+    }
+  }
+
+  // Raw JSON object (no fence)
+  if (stripped.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(stripped);
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        return jsonAnswerToMarkdown(parsed as Record<string, unknown>);
+      }
+    } catch {
+      /* not JSON */
+    }
+  }
+
+  return content;
 }
 
 export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubbleProps) {

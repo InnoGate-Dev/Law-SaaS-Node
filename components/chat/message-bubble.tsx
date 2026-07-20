@@ -21,134 +21,50 @@ interface MessageBubbleProps {
   agentStatus?: string | null;
 }
 
-// Convert a structured JSON answer object to readable Markdown
-function jsonAnswerToMarkdown(parsed: Record<string, unknown>): string {
-  // ── Highest priority: full_answer already contains pre-formatted Markdown ──
-  const fullAnswer = parsed.full_answer as string | undefined;
-  if (fullAnswer) return fullAnswer;
+/**
+ * Normalise assistant content to plain Markdown.
+ *
+ * The LLM sometimes returns a JSON object instead of plain Markdown:
+ *   { "executive_summary": "...", "full_answer": "## Heading\n\n..." }
+ *
+ * We prefer `full_answer` (pre-formatted Markdown).
+ * If that is absent we fall back to `executive_summary`.
+ * If the content is not JSON at all, we return it as-is.
+ */
+function normaliseContent(content: string): string {
+  const trimmed = content.trim();
 
-  const lines: string[] = [];
+  // Only bother trying to parse if it looks like a JSON object
+  if (!trimmed.startsWith('{')) return content;
 
-  const summary =
-    (parsed.executive_summary as string) ||
-    (parsed.summary as string) ||
-    (parsed.answer as string);
-  if (summary) lines.push(`## Summary\n\n${summary}\n`);
+  try {
+    const parsed = JSON.parse(trimmed);
 
-  const subAnswers = (parsed.sub_answers || parsed.answers) as Array<Record<string, unknown>> | undefined;
-  if (Array.isArray(subAnswers)) {
-    subAnswers.forEach((sub, idx) => {
-      const question =
-        (sub.question_addressed as string) ||
-        (sub.question as string) ||
-        `Question ${idx + 1}`;
-      const answer = (sub.answer as string) || (sub.content as string) || '';
-      const sources = (sub.cited_sources || sub.sources) as string[] | undefined;
-
-      lines.push(`### ${question}\n\n${answer}\n`);
-      if (Array.isArray(sources) && sources.length > 0) {
-        lines.push('**Sources:**');
-        sources.forEach((s) => lines.push(`- ${s}`));
-        lines.push('');
-      }
-    });
-  }
-
-  if (lines.length === 0) {
-    // Generic fallback — use any text-like field
-    const fallback =
-      (parsed.full_answer as string) ||
-      (parsed.output as string) ||
-      (parsed.text as string) ||
-      (parsed.content as string) ||
-      (parsed.response as string);
-    return fallback ?? JSON.stringify(parsed, null, 2);
-  }
-
-  return lines.join('\n');
-}
-
-// Clean up code fences and convert JSON-structured responses to Markdown
-function extractStreamingJSON(text: string): string {
-  // Look for "full_answer": "
-  const fullAnswerRegex = /"full_answer"\s*:\s*"/;
-  const match = text.match(fullAnswerRegex);
-  if (match && match.index !== undefined) {
-    const startIndex = match.index + match[0].length;
-    let val = text.substring(startIndex);
-    
-    // Clean up trailing quotes/braces if it finished but was malformed
-    val = val.trim();
-    if (val.endsWith('}')) val = val.substring(0, val.length - 1).trim();
-    if (val.endsWith('"')) val = val.substring(0, val.length - 1);
-    
-    return val.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\t/g, '\t');
-  }
-  
-  // Look for "executive_summary": " (useful while streaming before full_answer arrives)
-  const summaryRegex = /"(?:executive_)?summary"\s*:\s*"/;
-  const summaryMatch = text.match(summaryRegex);
-  if (summaryMatch && summaryMatch.index !== undefined) {
-    const startIndex = summaryMatch.index + summaryMatch[0].length;
-    let val = text.substring(startIndex);
-    
-    // Cut off at the next unescaped quote (if we have a complete summary)
-    // We use a simple loop to find an unescaped quote
-    let endQuoteIdx = -1;
-    for (let i = 0; i < val.length; i++) {
-      if (val[i] === '"' && (i === 0 || val[i-1] !== '\\')) {
-        endQuoteIdx = i;
-        break;
-      }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return content;
     }
-    
-    if (endQuoteIdx !== -1) {
-      val = val.substring(0, endQuoteIdx);
+
+    // Prefer the full pre-formatted Markdown answer
+    if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
+      return parsed.full_answer;
     }
-    
-    return "## Summary\n\n" + val.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\t/g, '\t');
-  }
 
-  return text;
-}
-
-// Clean up code fences and convert JSON-structured responses to Markdown
-function cleanContent(content: string) {
-  const stripped = content.trim();
-
-  // Strip ```markdown ... ``` fences
-  const markdownFence = stripped.match(/^```(?:markdown|MARKDOWN)\s*\n([\s\S]*?)\n?```\s*$/);
-  if (markdownFence) return markdownFence[1].trim();
-
-  let jsonString = '';
-  // Strip ```json ... ``` fences
-  const jsonFence = stripped.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
-  
-  if (jsonFence) {
-    jsonString = jsonFence[1].trim();
-  } else if (stripped.startsWith('{')) {
-    jsonString = stripped;
-  }
-
-  if (jsonString) {
-    try {
-      const parsed = JSON.parse(jsonString);
-      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        return jsonAnswerToMarkdown(parsed as Record<string, unknown>);
-      }
-    } catch {
-      // Not valid JSON — might be streaming or truncated by token limit
-      const extracted = extractStreamingJSON(jsonString);
-      if (extracted !== jsonString) return extracted;
+    // Fall back to the executive summary
+    if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
+      return `## Summary\n\n${parsed.executive_summary}`;
     }
-  }
 
-  return content;
+    // Unknown JSON shape — return as-is so nothing is silently swallowed
+    return content;
+  } catch {
+    // Not valid JSON — return the raw string
+    return content;
+  }
 }
 
 export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubbleProps) {
   const isUser = message.role === 'user';
-  const content = isUser ? message.content : cleanContent(message.content);
+  const content = isUser ? message.content : normaliseContent(message.content);
 
   /**
    * TRUE  → assistant message exists but has no content yet (agent is working)
@@ -179,7 +95,7 @@ export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubb
       )}
 
       {/* Bubble */}
-      <div className={`max-w-[75%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+      <div className={`${isUser ? 'max-w-[75%] items-end' : 'flex-1 items-start'} flex flex-col gap-1`}>
         <span className="text-xs text-muted-foreground px-1">
           {isUser ? 'You' : 'Nithi AI'}
         </span>

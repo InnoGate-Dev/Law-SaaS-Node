@@ -23,6 +23,10 @@ interface MessageBubbleProps {
 
 // Convert a structured JSON answer object to readable Markdown
 function jsonAnswerToMarkdown(parsed: Record<string, unknown>): string {
+  // ── Highest priority: full_answer already contains pre-formatted Markdown ──
+  const fullAnswer = parsed.full_answer as string | undefined;
+  if (fullAnswer) return fullAnswer;
+
   const lines: string[] = [];
 
   const summary =
@@ -53,6 +57,7 @@ function jsonAnswerToMarkdown(parsed: Record<string, unknown>): string {
   if (lines.length === 0) {
     // Generic fallback — use any text-like field
     const fallback =
+      (parsed.full_answer as string) ||
       (parsed.output as string) ||
       (parsed.text as string) ||
       (parsed.content as string) ||
@@ -64,6 +69,50 @@ function jsonAnswerToMarkdown(parsed: Record<string, unknown>): string {
 }
 
 // Clean up code fences and convert JSON-structured responses to Markdown
+function extractStreamingJSON(text: string): string {
+  // Look for "full_answer": "
+  const fullAnswerRegex = /"full_answer"\s*:\s*"/;
+  const match = text.match(fullAnswerRegex);
+  if (match && match.index !== undefined) {
+    const startIndex = match.index + match[0].length;
+    let val = text.substring(startIndex);
+    
+    // Clean up trailing quotes/braces if it finished but was malformed
+    val = val.trim();
+    if (val.endsWith('}')) val = val.substring(0, val.length - 1).trim();
+    if (val.endsWith('"')) val = val.substring(0, val.length - 1);
+    
+    return val.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\t/g, '\t');
+  }
+  
+  // Look for "executive_summary": " (useful while streaming before full_answer arrives)
+  const summaryRegex = /"(?:executive_)?summary"\s*:\s*"/;
+  const summaryMatch = text.match(summaryRegex);
+  if (summaryMatch && summaryMatch.index !== undefined) {
+    const startIndex = summaryMatch.index + summaryMatch[0].length;
+    let val = text.substring(startIndex);
+    
+    // Cut off at the next unescaped quote (if we have a complete summary)
+    // We use a simple loop to find an unescaped quote
+    let endQuoteIdx = -1;
+    for (let i = 0; i < val.length; i++) {
+      if (val[i] === '"' && (i === 0 || val[i-1] !== '\\')) {
+        endQuoteIdx = i;
+        break;
+      }
+    }
+    
+    if (endQuoteIdx !== -1) {
+      val = val.substring(0, endQuoteIdx);
+    }
+    
+    return "## Summary\n\n" + val.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\t/g, '\t');
+  }
+
+  return text;
+}
+
+// Clean up code fences and convert JSON-structured responses to Markdown
 function cleanContent(content: string) {
   const stripped = content.trim();
 
@@ -71,29 +120,26 @@ function cleanContent(content: string) {
   const markdownFence = stripped.match(/^```(?:markdown|MARKDOWN)\s*\n([\s\S]*?)\n?```\s*$/);
   if (markdownFence) return markdownFence[1].trim();
 
-  // Strip ```json ... ``` fences and convert the JSON to Markdown
+  let jsonString = '';
+  // Strip ```json ... ``` fences
   const jsonFence = stripped.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
+  
   if (jsonFence) {
-    try {
-      const parsed = JSON.parse(jsonFence[1].trim());
-      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        return jsonAnswerToMarkdown(parsed as Record<string, unknown>);
-      }
-    } catch {
-      // Not valid JSON — fall through and return the inner text
-      return jsonFence[1].trim();
-    }
+    jsonString = jsonFence[1].trim();
+  } else if (stripped.startsWith('{')) {
+    jsonString = stripped;
   }
 
-  // Raw JSON object (no fence)
-  if (stripped.startsWith('{')) {
+  if (jsonString) {
     try {
-      const parsed = JSON.parse(stripped);
+      const parsed = JSON.parse(jsonString);
       if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
         return jsonAnswerToMarkdown(parsed as Record<string, unknown>);
       }
     } catch {
-      /* not JSON */
+      // Not valid JSON — might be streaming or truncated by token limit
+      const extracted = extractStreamingJSON(jsonString);
+      if (extracted !== jsonString) return extracted;
     }
   }
 

@@ -24,41 +24,58 @@ interface MessageBubbleProps {
 /**
  * Normalise assistant content to plain Markdown.
  *
- * The LLM sometimes returns a JSON object instead of plain Markdown:
+ * The LLM sometimes wraps its JSON in a ```json code fence OR returns a raw
+ * JSON object:
+ *   ```json
  *   { "executive_summary": "...", "full_answer": "## Heading\n\n..." }
+ *   ```
  *
- * We prefer `full_answer` (pre-formatted Markdown).
- * If that is absent we fall back to `executive_summary`.
- * If the content is not JSON at all, we return it as-is.
+ * We strip the fence (if present), parse the JSON, then return `full_answer`
+ * (pre-formatted Markdown) or fall back to `executive_summary`.
+ * Plain Markdown content is returned unchanged.
  */
 function normaliseContent(content: string): string {
-  console.log("before content -> ",content);
   const trimmed = content.trim();
+
+  // ── Step 1: Strip ```json ... ``` or ```JSON ... ``` fences ──────────────
+  let jsonCandidate = trimmed;
+  const fenceMatch = trimmed.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
+  if (fenceMatch) {
+    jsonCandidate = fenceMatch[1].trim();
+    console.log('[MessageBubble] Stripped json fence, inner candidate:', jsonCandidate.slice(0, 120));
+  }
+
+  // ── Step 2: Only attempt JSON.parse if it looks like an object ───────────
+  if (!jsonCandidate.startsWith('{')) {
+    // Plain Markdown — nothing to do
+    return content;
+  }
+
   try {
-    const parsed = JSON.parse(trimmed);
-    console.log("parsed -> ",parsed);
+    const parsed = JSON.parse(jsonCandidate);
+
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      console.log("parsed");
       return content;
     }
 
     // Prefer the full pre-formatted Markdown answer
     if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
-      console.log("parsed full_answer");
+      console.log('[MessageBubble] Using full_answer field');
       return parsed.full_answer;
     }
 
     // Fall back to the executive summary
     if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
-      console.log("parsed executive_summary");
+      console.log('[MessageBubble] Using executive_summary field');
       return `## Summary\n\n${parsed.executive_summary}`;
     }
 
-    console.log("after content -> ",content);
-    // Unknown JSON shape — return as-is so nothing is silently swallowed
+    // Unknown JSON shape — return as-is
+    console.warn('[MessageBubble] Parsed JSON but no known field found. Keys:', Object.keys(parsed));
     return content;
-  } catch {
-    // Not valid JSON — return the raw string
+  } catch (err) {
+    // Log the actual error so it's visible in production devtools
+    console.error('[MessageBubble] JSON.parse failed:', err, '\nRaw candidate (first 300 chars):', jsonCandidate.slice(0, 300));
     return content;
   }
 }

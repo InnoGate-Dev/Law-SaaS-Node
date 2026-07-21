@@ -34,10 +34,6 @@ interface MessageBubbleProps {
 function normaliseContent(content: string): string {
   console.log("before content -> ",content);
   const trimmed = content.trim();
-
-  // Only bother trying to parse if it looks like a JSON object
-  if (!trimmed.startsWith('{')) return content;
-
   try {
     const parsed = JSON.parse(trimmed);
     console.log("parsed -> ",parsed);

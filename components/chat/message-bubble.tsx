@@ -15,79 +15,186 @@ export type Message = {
 
 interface MessageBubbleProps {
   message: Message;
-  /** Whether this specific bubble is the currently-streaming one */
   isStreaming?: boolean;
-  /** Current agent status string (passed only to the in-progress bubble) */
   agentStatus?: string | null;
 }
 
-/**
- * Normalise assistant content to plain Markdown.
- *
- * The LLM sometimes wraps its JSON in a ```json code fence OR returns a raw
- * JSON object:
- *   ```json
- *   { "executive_summary": "...", "full_answer": "## Heading\n\n..." }
- *   ```
- *
- * We strip the fence (if present), parse the JSON, then return `full_answer`
- * (pre-formatted Markdown) or fall back to `executive_summary`.
- * Plain Markdown content is returned unchanged.
- */
+// ─────────────────────────────────────────────────────────────────────────────
+// JSON string reader — walks raw JSON text char-by-char from `start`, handles
+// escape sequences, and stops at the closing unescaped `"`.
+// Works on truncated JSON strings (just returns whatever was read so far).
+// ─────────────────────────────────────────────────────────────────────────────
+function readJSONString(raw: string, start: number): string {
+  let result = '';
+  let i = start;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === '\\' && i + 1 < raw.length) {
+      const next = raw[i + 1];
+      switch (next) {
+        case 'n':  result += '\n'; break;
+        case 't':  result += '\t'; break;
+        case 'r':  result += '\r'; break;
+        case '"':  result += '"';  break;
+        case '\\': result += '\\'; break;
+        default:   result += next;
+      }
+      i += 2;
+    } else if (ch === '"') {
+      break; // end of JSON string value
+    } else {
+      result += ch;
+      i++;
+    }
+  }
+  return result;
+}
+
+// Find the opening quote of a JSON string value for a given key.
+// Returns the index AFTER the opening `"`, or -1 if not found.
+function findJSONValue(raw: string, key: string, from = 0): number {
+  const keyStr = `"${key}"`;
+  const keyIdx = raw.indexOf(keyStr, from);
+  if (keyIdx === -1) return -1;
+  // Skip past the key, colon, optional whitespace, then the opening quote
+  const colonIdx = raw.indexOf(':', keyIdx + keyStr.length);
+  if (colonIdx === -1) return -1;
+  const quoteIdx = raw.indexOf('"', colonIdx + 1);
+  if (quoteIdx === -1) return -1;
+  return quoteIdx + 1; // position after opening quote
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Convert a COMPLETE parsed JSON object to Markdown.
+// Actual LLM response shape:
+//   {
+//     "executive_summary": "...",
+//     "sub_answers": [
+//       { "question_addressed": "...", "answer": "...", "cited_sources": [...] }
+//     ]
+//   }
+// ─────────────────────────────────────────────────────────────────────────────
+function renderParsedJSON(parsed: Record<string, unknown>): string {
+  const parts: string[] = [];
+
+  // Some model variants include a pre-formatted full_answer — prefer that
+  if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
+    return parsed.full_answer;
+  }
+
+  if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
+    parts.push(`## Summary\n\n${parsed.executive_summary}`);
+  }
+
+  const subAnswers = parsed.sub_answers as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(subAnswers)) {
+    for (const sub of subAnswers) {
+      const question = (sub.question_addressed as string) || '';
+      const answer   = (sub.answer as string) || '';
+      const sources  = sub.cited_sources as string[] | undefined;
+
+      if (question) parts.push(`\n### ${question}`);
+      if (answer)   parts.push(answer);
+      if (Array.isArray(sources) && sources.length > 0) {
+        parts.push('\n**Sources:**\n' + sources.map((s) => `- ${s}`).join('\n'));
+      }
+    }
+  }
+
+  return parts.join('\n\n');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fallback extractor for TRUNCATED JSON (token limit hit mid-response).
+// JSON.parse throws "Unterminated string" in this case.
+// We extract whatever fields are readable using findJSONValue + readJSONString.
+// ─────────────────────────────────────────────────────────────────────────────
+function extractFromTruncated(raw: string): string {
+  const parts: string[] = [];
+
+  // Extract executive_summary (appears first — usually complete)
+  const summaryStart = findJSONValue(raw, 'executive_summary');
+  if (summaryStart !== -1) {
+    const summary = readJSONString(raw, summaryStart);
+    if (summary.trim()) parts.push(`## Summary\n\n${summary}`);
+  }
+
+  // Extract each sub_answer's question + answer
+  let searchFrom = 0;
+  while (true) {
+    const qStart = findJSONValue(raw, 'question_addressed', searchFrom);
+    if (qStart === -1) break;
+
+    const question = readJSONString(raw, qStart);
+
+    // Find the "answer" key that comes after this question
+    const aStart = findJSONValue(raw, 'answer', qStart);
+    if (aStart === -1) {
+      // No answer found — still show the question heading
+      if (question.trim()) parts.push(`\n### ${question}`);
+      break;
+    }
+    const answer = readJSONString(raw, aStart);
+
+    if (question.trim()) parts.push(`\n### ${question}`);
+    if (answer.trim())   parts.push(answer);
+
+    // Advance past this sub_answer block
+    searchFrom = aStart + answer.length;
+  }
+
+  if (parts.length > 0) {
+    parts.push('\n\n---\n*Note: This response was cut short due to length limits. Please start a new conversation or ask a more specific question.*');
+    return parts.join('\n\n');
+  }
+
+  return '';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main normaliser — strips optional ```json fences, then:
+//   1. Tries JSON.parse (fast path for complete responses)
+//   2. Falls back to character-by-character extraction (truncated responses)
+// ─────────────────────────────────────────────────────────────────────────────
 function normaliseContent(content: string): string {
   const trimmed = content.trim();
 
-  // ── Step 1: Strip ```json ... ``` or ```JSON ... ``` fences ──────────────
+  // Strip ```json ... ``` fences if present
   let jsonCandidate = trimmed;
   const fenceMatch = trimmed.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
   if (fenceMatch) {
     jsonCandidate = fenceMatch[1].trim();
-    console.log('[MessageBubble] Stripped json fence, inner candidate:', jsonCandidate.slice(0, 120));
   }
 
-  // ── Step 2: Only attempt JSON.parse if it looks like an object ───────────
-  if (!jsonCandidate.startsWith('{')) {
-    // Plain Markdown — nothing to do
-    return content;
-  }
+  // Only bother if it looks like a JSON object
+  if (!jsonCandidate.startsWith('{')) return content;
 
+  // ── Fast path: complete JSON ──────────────────────────────────────────────
   try {
-    const parsed = JSON.parse(jsonCandidate);
-
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return content;
+    const parsed = JSON.parse(jsonCandidate) as Record<string, unknown>;
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      const md = renderParsedJSON(parsed);
+      if (md.trim()) return md;
     }
-
-    // Prefer the full pre-formatted Markdown answer
-    if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
-      console.log('[MessageBubble] Using full_answer field');
-      return parsed.full_answer;
-    }
-
-    // Fall back to the executive summary
-    if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
-      console.log('[MessageBubble] Using executive_summary field');
-      return `## Summary\n\n${parsed.executive_summary}`;
-    }
-
-    // Unknown JSON shape — return as-is
-    console.warn('[MessageBubble] Parsed JSON but no known field found. Keys:', Object.keys(parsed));
     return content;
   } catch (err) {
-    // Log the actual error so it's visible in production devtools
-    console.error('[MessageBubble] JSON.parse failed:', err, '\nRaw candidate (first 300 chars):', jsonCandidate.slice(0, 300));
-    return content;
+    // ── Slow path: truncated JSON (token limit hit) ───────────────────────
+    console.warn(
+      '[MessageBubble] JSON truncated — falling back to manual extraction.',
+      (err as Error).message,
+    );
+    const extracted = extractFromTruncated(jsonCandidate);
+    return extracted.trim() ? extracted : content;
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Component
+// ─────────────────────────────────────────────────────────────────────────────
 export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const content = isUser ? message.content : normaliseContent(message.content);
-  console.log("content -> ",content);
-  /**
-   * TRUE  → assistant message exists but has no content yet (agent is working)
-   * FALSE → content has started arriving (streaming tokens)
-   */
+
   const isPending = !isUser && isStreaming && content.trim() === '';
 
   return (
@@ -118,7 +225,6 @@ export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubb
           {isUser ? 'You' : 'Nithi AI'}
         </span>
 
-        {/* ── PENDING: show the agent status panel ── */}
         {isPending ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
             <AgentStatus status={agentStatus ?? null} />
@@ -131,14 +237,12 @@ export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubb
                 : 'bg-muted border border-border text-foreground rounded-tl-sm'
             }`}
           >
-            {/* ── STREAMING SKELETON while first tokens arrive ── */}
             {!isUser && isStreaming && content.trim() === '' ? null : (
               <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
               </div>
             )}
 
-            {/* Blinking text cursor while streaming tokens */}
             {!isUser && isStreaming && content.trim() !== '' && (
               <span
                 className="inline-block w-0.5 h-4 bg-amber-500 ml-0.5 align-text-bottom animate-[blink_1s_step-end_infinite]"

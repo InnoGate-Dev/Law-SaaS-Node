@@ -445,9 +445,7 @@ function ChatContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg mt-8 text-left animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
                   {[
                     "What are my fundamental rights under the Constitution?",
-                    "Explain the process of eviction under the Rent Act.",
                     "What are the requirements for a valid civil contract?",
-                    "Summarize Roman-Dutch law's impact on property law."
                   ].map((suggestion) => (
                     <button
                       key={suggestion}

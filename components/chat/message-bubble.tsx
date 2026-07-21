@@ -25,6 +25,7 @@ interface MessageBubbleProps {
 // Works on truncated JSON strings (just returns whatever was read so far).
 // ─────────────────────────────────────────────────────────────────────────────
 function readJSONString(raw: string, start: number): string {
+  console.log(`[MB:readJSONString] called — start=${start} rawLen=${raw.length}`);
   let result = '';
   let i = start;
   while (i < raw.length) {
@@ -47,21 +48,23 @@ function readJSONString(raw: string, start: number): string {
       i++;
     }
   }
+  console.log(`[MB:readJSONString] done — extracted ${result.length} chars:`, result.slice(0, 80));
   return result;
 }
 
 // Find the opening quote of a JSON string value for a given key.
 // Returns the index AFTER the opening `"`, or -1 if not found.
 function findJSONValue(raw: string, key: string, from = 0): number {
+  console.log(`[MB:findJSONValue] looking for key="${key}" from=${from}`);
   const keyStr = `"${key}"`;
   const keyIdx = raw.indexOf(keyStr, from);
-  if (keyIdx === -1) return -1;
-  // Skip past the key, colon, optional whitespace, then the opening quote
+  if (keyIdx === -1) { console.log(`[MB:findJSONValue] key "${key}" NOT found`); return -1; }
   const colonIdx = raw.indexOf(':', keyIdx + keyStr.length);
-  if (colonIdx === -1) return -1;
+  if (colonIdx === -1) { console.log(`[MB:findJSONValue] colon after "${key}" NOT found`); return -1; }
   const quoteIdx = raw.indexOf('"', colonIdx + 1);
-  if (quoteIdx === -1) return -1;
-  return quoteIdx + 1; // position after opening quote
+  if (quoteIdx === -1) { console.log(`[MB:findJSONValue] opening quote for "${key}" NOT found`); return -1; }
+  console.log(`[MB:findJSONValue] found "${key}" value at pos ${quoteIdx + 1}`);
+  return quoteIdx + 1;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,23 +78,31 @@ function findJSONValue(raw: string, key: string, from = 0): number {
 //   }
 // ─────────────────────────────────────────────────────────────────────────────
 function renderParsedJSON(parsed: Record<string, unknown>): string {
+  console.log('[MB:renderParsedJSON] called — top-level keys:', Object.keys(parsed));
   const parts: string[] = [];
 
   // Some model variants include a pre-formatted full_answer — prefer that
   if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
+    console.log('[MB:renderParsedJSON] ✅ found full_answer — returning directly');
     return parsed.full_answer;
   }
+  console.log('[MB:renderParsedJSON] no full_answer field');
 
   if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
+    console.log('[MB:renderParsedJSON] ✅ found executive_summary:', parsed.executive_summary.slice(0, 80));
     parts.push(`## Summary\n\n${parsed.executive_summary}`);
+  } else {
+    console.log('[MB:renderParsedJSON] no executive_summary field');
   }
 
   const subAnswers = parsed.sub_answers as Array<Record<string, unknown>> | undefined;
   if (Array.isArray(subAnswers)) {
-    for (const sub of subAnswers) {
+    console.log(`[MB:renderParsedJSON] found sub_answers — ${subAnswers.length} item(s)`);
+    for (const [idx, sub] of subAnswers.entries()) {
       const question = (sub.question_addressed as string) || '';
       const answer   = (sub.answer as string) || '';
       const sources  = sub.cited_sources as string[] | undefined;
+      console.log(`[MB:renderParsedJSON]   sub[${idx}] question="${question.slice(0, 60)}" answerLen=${answer.length} sources=${Array.isArray(sources) ? sources.length : 0}`);
 
       if (question) parts.push(`\n### ${question}`);
       if (answer)   parts.push(answer);
@@ -99,9 +110,13 @@ function renderParsedJSON(parsed: Record<string, unknown>): string {
         parts.push('\n**Sources:**\n' + sources.map((s) => `- ${s}`).join('\n'));
       }
     }
+  } else {
+    console.log('[MB:renderParsedJSON] no sub_answers array');
   }
 
-  return parts.join('\n\n');
+  const result = parts.join('\n\n');
+  console.log(`[MB:renderParsedJSON] done — output ${result.length} chars`);
+  return result;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,44 +125,56 @@ function renderParsedJSON(parsed: Record<string, unknown>): string {
 // We extract whatever fields are readable using findJSONValue + readJSONString.
 // ─────────────────────────────────────────────────────────────────────────────
 function extractFromTruncated(raw: string): string {
+  console.log(`[MB:extractFromTruncated] called — rawLen=${raw.length}`);
   const parts: string[] = [];
 
   // Extract executive_summary (appears first — usually complete)
   const summaryStart = findJSONValue(raw, 'executive_summary');
   if (summaryStart !== -1) {
     const summary = readJSONString(raw, summaryStart);
-    if (summary.trim()) parts.push(`## Summary\n\n${summary}`);
+    if (summary.trim()) {
+      console.log('[MB:extractFromTruncated] ✅ extracted executive_summary:', summary.slice(0, 80));
+      parts.push(`## Summary\n\n${summary}`);
+    } else {
+      console.log('[MB:extractFromTruncated] executive_summary was empty after read');
+    }
+  } else {
+    console.log('[MB:extractFromTruncated] executive_summary key not found');
   }
 
   // Extract each sub_answer's question + answer
   let searchFrom = 0;
+  let subIdx = 0;
   while (true) {
     const qStart = findJSONValue(raw, 'question_addressed', searchFrom);
-    if (qStart === -1) break;
+    if (qStart === -1) { console.log(`[MB:extractFromTruncated] no more question_addressed after pos ${searchFrom}`); break; }
 
     const question = readJSONString(raw, qStart);
+    console.log(`[MB:extractFromTruncated] sub[${subIdx}] question:`, question.slice(0, 80));
 
-    // Find the "answer" key that comes after this question
     const aStart = findJSONValue(raw, 'answer', qStart);
     if (aStart === -1) {
-      // No answer found — still show the question heading
+      console.log(`[MB:extractFromTruncated] sub[${subIdx}] answer key NOT found — stopping loop`);
       if (question.trim()) parts.push(`\n### ${question}`);
       break;
     }
     const answer = readJSONString(raw, aStart);
+    console.log(`[MB:extractFromTruncated] sub[${subIdx}] answer len=${answer.length}`);
 
     if (question.trim()) parts.push(`\n### ${question}`);
     if (answer.trim())   parts.push(answer);
 
-    // Advance past this sub_answer block
     searchFrom = aStart + answer.length;
+    subIdx++;
   }
 
   if (parts.length > 0) {
+    console.log(`[MB:extractFromTruncated] ✅ extracted ${parts.length} part(s) from truncated JSON`);
     parts.push('\n\n---\n*Note: This response was cut short due to length limits. Please start a new conversation or ask a more specific question.*');
     return parts.join('\n\n');
   }
 
+  console.log('[MB:extractFromTruncated] ❌ nothing extracted — returning empty');
   return '';
 }
 
@@ -157,7 +184,13 @@ function extractFromTruncated(raw: string): string {
 //   2. Falls back to character-by-character extraction (truncated responses)
 // ─────────────────────────────────────────────────────────────────────────────
 function normaliseContent(content: string): string {
-  if (!content || typeof content !== 'string') return content;
+  console.log('[MB:normaliseContent] ── START ──────────────────────────────');
+  console.log('[MB:normaliseContent] input len:', content?.length, '| first 120:', content?.slice(0, 120));
+
+  if (!content || typeof content !== 'string') {
+    console.log('[MB:normaliseContent] ⚠️ invalid input — returning as-is');
+    return content;
+  }
 
   let cleaned = content.trim();
 
@@ -166,50 +199,69 @@ function normaliseContent(content: string): string {
     (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
     (cleaned.startsWith("'") && cleaned.endsWith("'"))
   ) {
+    console.log('[MB:normaliseContent] step 1: detected double-stringified — unwrapping');
     try {
       cleaned = JSON.parse(cleaned);
-    } catch {
-      // If parsing fails, keep cleaned as-is
+      console.log('[MB:normaliseContent] step 1: ✅ unwrapped successfully');
+    } catch (e) {
+      console.log('[MB:normaliseContent] step 1: ❌ unwrap failed:', (e as Error).message);
     }
+  } else {
+    console.log('[MB:normaliseContent] step 1: not double-stringified — skip');
   }
 
-  // 2. Strip ```json ... ``` code fences loosely (handles missing newlines & surrounding text)
+  // 2. Strip ```json ... ``` code fences
   const fenceMatch = cleaned.match(/```(?:json|JSON)?\s*([\s\S]*?)\s*```/i);
   if (fenceMatch) {
+    console.log('[MB:normaliseContent] step 2: ✅ code fence detected — stripping');
     cleaned = fenceMatch[1].trim();
+    console.log('[MB:normaliseContent] step 2: after strip first 120:', cleaned.slice(0, 120));
+  } else {
+    console.log('[MB:normaliseContent] step 2: no code fence found');
   }
 
-  // 3. Find JSON boundaries (ignore preamble or trailing text)
+  // 3. Find JSON boundaries
   const firstBrace = cleaned.indexOf('{');
-  const lastBrace = cleaned.lastIndexOf('}');
+  const lastBrace  = cleaned.lastIndexOf('}');
+  console.log(`[MB:normaliseContent] step 3: firstBrace=${firstBrace} lastBrace=${lastBrace} cleanedLen=${cleaned.length}`);
 
   if (firstBrace !== -1 && lastBrace > firstBrace) {
+    console.log('[MB:normaliseContent] step 3: ✅ complete braces found — slicing');
     cleaned = cleaned.substring(firstBrace, lastBrace + 1);
   } else if (firstBrace !== -1) {
-    // Likely truncated JSON starting at firstBrace
+    console.log('[MB:normaliseContent] step 3: ⚠️ only opening brace — likely truncated JSON');
     cleaned = cleaned.substring(firstBrace);
   } else {
-    // No JSON structure detected
+    console.log('[MB:normaliseContent] step 3: ❌ no JSON object detected — returning raw content');
     return content;
   }
 
-  // 4. Fast path: try parsing complete JSON
+  // 4. Fast path: try JSON.parse
+  console.log('[MB:normaliseContent] step 4: attempting JSON.parse on', cleaned.length, 'chars');
   try {
     const parsed = JSON.parse(cleaned) as Record<string, unknown>;
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      console.log('[MB:normaliseContent] step 4: ✅ JSON.parse succeeded — calling renderParsedJSON');
       const md = renderParsedJSON(parsed);
-      if (md.trim()) return md;
+      if (md.trim()) {
+        console.log('[MB:normaliseContent] step 4: ✅ renderParsedJSON returned', md.length, 'chars — done');
+        return md;
+      }
+      console.log('[MB:normaliseContent] step 4: ⚠️ renderParsedJSON returned empty — falling through');
     }
   } catch (err) {
-    // 5. Fallback path: manual extraction for truncated JSON
-    console.warn(
-      '[MessageBubble] JSON parse failed — falling back to manual extraction.',
-      (err as Error).message
-    );
+    // 5. Fallback: manual extraction for truncated JSON
+    console.warn('[MB:normaliseContent] step 4: ❌ JSON.parse failed:', (err as Error).message);
+    console.log('[MB:normaliseContent] step 5: attempting extractFromTruncated');
     const extracted = extractFromTruncated(cleaned);
-    if (extracted.trim()) return extracted;
+    if (extracted.trim()) {
+      console.log('[MB:normaliseContent] step 5: ✅ extracted', extracted.length, 'chars from truncated JSON');
+      return extracted;
+    }
+    console.log('[MB:normaliseContent] step 5: ❌ extractFromTruncated returned empty — returning raw');
   }
 
+  console.log('[MB:normaliseContent] ── END: returning original content ──');
   return content;
 }
 

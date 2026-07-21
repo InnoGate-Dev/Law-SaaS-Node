@@ -157,35 +157,60 @@ function extractFromTruncated(raw: string): string {
 //   2. Falls back to character-by-character extraction (truncated responses)
 // ─────────────────────────────────────────────────────────────────────────────
 function normaliseContent(content: string): string {
-  const trimmed = content.trim();
+  if (!content || typeof content !== 'string') return content;
 
-  // Strip ```json ... ``` fences if present
-  let jsonCandidate = trimmed;
-  const fenceMatch = trimmed.match(/^```(?:json|JSON)\s*\n([\s\S]*?)\n?```\s*$/);
-  if (fenceMatch) {
-    jsonCandidate = fenceMatch[1].trim();
+  let cleaned = content.trim();
+
+  // 1. Handle double-stringified JSON payload from production gateways
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    try {
+      cleaned = JSON.parse(cleaned);
+    } catch {
+      // If parsing fails, keep cleaned as-is
+    }
   }
 
-  // Only bother if it looks like a JSON object
-  if (!jsonCandidate.startsWith('{')) return content;
+  // 2. Strip ```json ... ``` code fences loosely (handles missing newlines & surrounding text)
+  const fenceMatch = cleaned.match(/```(?:json|JSON)?\s*([\s\S]*?)\s*```/i);
+  if (fenceMatch) {
+    cleaned = fenceMatch[1].trim();
+  }
 
-  // ── Fast path: complete JSON ──────────────────────────────────────────────
+  // 3. Find JSON boundaries (ignore preamble or trailing text)
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+  } else if (firstBrace !== -1) {
+    // Likely truncated JSON starting at firstBrace
+    cleaned = cleaned.substring(firstBrace);
+  } else {
+    // No JSON structure detected
+    return content;
+  }
+
+  // 4. Fast path: try parsing complete JSON
   try {
-    const parsed = JSON.parse(jsonCandidate) as Record<string, unknown>;
+    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
       const md = renderParsedJSON(parsed);
       if (md.trim()) return md;
     }
-    return content;
   } catch (err) {
-    // ── Slow path: truncated JSON (token limit hit) ───────────────────────
+    // 5. Fallback path: manual extraction for truncated JSON
     console.warn(
-      '[MessageBubble] JSON truncated — falling back to manual extraction.',
-      (err as Error).message,
+      '[MessageBubble] JSON parse failed — falling back to manual extraction.',
+      (err as Error).message
     );
-    const extracted = extractFromTruncated(jsonCandidate);
-    return extracted.trim() ? extracted : content;
+    const extracted = extractFromTruncated(cleaned);
+    if (extracted.trim()) return extracted;
   }
+
+  return content;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

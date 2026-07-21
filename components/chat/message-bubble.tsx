@@ -32,6 +32,7 @@ interface MessageBubbleProps {
  * If the content is not JSON at all, we return it as-is.
  */
 function normaliseContent(content: string): string {
+  console.log("before content -> ",content);
   const trimmed = content.trim();
 
   // Only bother trying to parse if it looks like a JSON object
@@ -39,21 +40,25 @@ function normaliseContent(content: string): string {
 
   try {
     const parsed = JSON.parse(trimmed);
-
+    console.log("parsed -> ",parsed);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      console.log("parsed");
       return content;
     }
 
     // Prefer the full pre-formatted Markdown answer
     if (typeof parsed.full_answer === 'string' && parsed.full_answer.trim()) {
+      console.log("parsed full_answer");
       return parsed.full_answer;
     }
 
     // Fall back to the executive summary
     if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
+      console.log("parsed executive_summary");
       return `## Summary\n\n${parsed.executive_summary}`;
     }
 
+    console.log("after content -> ",content);
     // Unknown JSON shape — return as-is so nothing is silently swallowed
     return content;
   } catch {
@@ -65,7 +70,7 @@ function normaliseContent(content: string): string {
 export function MessageBubble({ message, isStreaming, agentStatus }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const content = isUser ? message.content : normaliseContent(message.content);
-
+  console.log("content -> ",content);
   /**
    * TRUE  → assistant message exists but has no content yet (agent is working)
    * FALSE → content has started arriving (streaming tokens)

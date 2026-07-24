@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, KeyboardEvent, useMemo } from 'react';
+import { useRef, KeyboardEvent, useMemo, useEffect } from 'react';
 import { Send, Square, AlertTriangle, Brain } from 'lucide-react';
 
 // Rough token estimation: ~4 characters per token (GPT-style heuristic)
@@ -82,18 +82,21 @@ export function ChatInput({
   // Only show the counter once the user has typed something
   const showCounter = value.length > 0;
 
+  // Reset/adjust textarea height automatically whenever value changes
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (value) {
+      el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+    }
+  }, [value]);
+
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !isStreaming && !disabled && !isOverLimit) {
       e.preventDefault();
       if (value.trim()) onSend();
     }
-  }
-
-  function handleInput() {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }
 
   const canSend = value.trim().length > 0 && !disabled && !isOverLimit && !isLimitReached;
@@ -214,7 +217,6 @@ export function ChatInput({
             value={value}
             onChange={(e) => {
               onChange(e.target.value);
-              handleInput();
             }}
             onKeyDown={handleKeyDown}
             disabled={isStreaming || disabled || isLimitReached}

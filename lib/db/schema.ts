@@ -77,7 +77,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-// suggestions 
+// suggestions
 export const suggestions = pgTable("suggestions", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: integer("user_id")
@@ -114,7 +114,7 @@ export const users = pgTable("users", {
   name: varchar("name", { length: 100 }),
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  role: varchar("role", { length: 20 }).notNull().default("member"),
+  role: varchar("role", { length: 20 }).notNull().default("user"),
   subscriptionType: subcriptiontype("subscription_type")
     .notNull()
     .default("free"),

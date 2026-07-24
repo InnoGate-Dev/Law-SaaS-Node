@@ -147,7 +147,7 @@ export function ChatInput({
 
         {/* Pro-only Reasoning Toggle */}
         {isPro && (
-          <div className="flex items-center justify-between mb-3 px-1">
+          <div className="flex flex-wrap items-center gap-2 justify-between mb-3 px-1">
             <button
               id="reasoning-toggle"
               aria-label="Toggle deep reasoning mode"
@@ -192,7 +192,7 @@ export function ChatInput({
               )}
             </button>
 
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground hidden sm:inline">
               {reasoning
                 ? 'Using DeepSeek-Reasoner · slower but more accurate'
                 : 'Pro · enable for step-by-step legal reasoning'}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Scale, Plus, MessageSquare, Trash2, Sparkles, LayoutDashboard } from 'lucide-react';
+import { Scale, Plus, MessageSquare, Trash2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { UserMenu } from '@/components/user-menu';
 import { Suspense, useState } from 'react';
@@ -21,6 +21,10 @@ interface ChatSidebarProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
+  /** Controls visibility on mobile (md+ always visible) */
+  isOpen?: boolean;
+  /** Called when the mobile sidebar should close */
+  onClose?: () => void;
 }
 
 export function ChatSidebar({
@@ -29,11 +33,23 @@ export function ChatSidebar({
   onSelect,
   onNew,
   onDelete,
+  isOpen = false,
+  onClose,
 }: ChatSidebarProps) {
   const [open, setOpen] = useState(false);
 
-  return (
-    <aside className="w-64 shrink-0 bg-white dark:bg-gray-950 border-r border-gray-100 dark:border-gray-800 flex flex-col h-full shadow-sm z-20">
+  const handleSelect = (id: string) => {
+    onSelect(id);
+    onClose?.();
+  };
+
+  const handleNew = () => {
+    onNew();
+    onClose?.();
+  };
+
+  const sidebarContent = (
+    <aside className="w-72 md:w-64 shrink-0 bg-white dark:bg-gray-950 border-r border-gray-100 dark:border-gray-800 flex flex-col h-full shadow-sm z-20">
       {/* Logo Section */}
       <div className="px-5 py-6 flex items-center gap-3 border-b border-gray-50 dark:border-gray-900">
         <div className="relative size-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center overflow-hidden shadow-inner uppercase tracking-widest text-[10px] font-bold">
@@ -45,10 +61,18 @@ export function ChatSidebar({
             className="drop-shadow-sm"
           />
         </div>
-        <div>
+        <div className="flex-1">
           <h2 className="text-sm font-bold text-gray-900 dark:text-white tracking-tight">Nithi AI</h2>
           <p className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">Legal Assistant</p>
         </div>
+        {/* Close button — only visible on mobile */}
+        <button
+          onClick={onClose}
+          aria-label="Close sidebar"
+          className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
+          <X className="size-4" />
+        </button>
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -64,7 +88,7 @@ export function ChatSidebar({
           </Button>
 
           <Button
-            onClick={onNew}
+            onClick={handleNew}
             className="w-full bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs gap-2.5 rounded-xl h-10 transition-all shadow-md shadow-amber-500/20 active:scale-[0.98]"
           >
             <Plus className="size-4" strokeWidth={3} />
@@ -101,7 +125,7 @@ export function ChatSidebar({
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     key={conv.id}
-                    onClick={() => onSelect(conv.id)}
+                    onClick={() => handleSelect(conv.id)}
                     className={`group relative flex items-start gap-3 p-3 rounded-2xl cursor-pointer transition-all border ${
                       activeId === conv.id
                         ? 'bg-amber-50/50 dark:bg-amber-500/5 border-amber-100 dark:border-amber-500/20'
@@ -164,5 +188,44 @@ export function ChatSidebar({
 
       <FeatureRequestModal isOpen={open} onClose={() => setOpen(false)} />
     </aside>
+  );
+
+  return (
+    <>
+      {/* Desktop: always visible */}
+      <div className="hidden md:flex h-full">
+        {sidebarContent}
+      </div>
+
+      {/* Mobile: slide-in overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              key="sidebar-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={onClose}
+              className="md:hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-sm"
+              aria-hidden="true"
+            />
+            {/* Sidebar panel */}
+            <motion.div
+              key="sidebar-panel"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              className="md:hidden fixed inset-y-0 left-0 z-40 flex h-full"
+            >
+              {sidebarContent}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

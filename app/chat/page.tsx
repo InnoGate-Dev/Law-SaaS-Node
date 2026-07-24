@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ChatSidebar, Conversation } from '@/components/chat/chat-sidebar';
 import { ChatInput } from '@/components/chat/chat-input';
 import { MessageBubble } from '@/components/chat/message-bubble';
-import { MessageSquare, Shield, Info, AlertTriangle, X } from 'lucide-react';
+import { MessageSquare, Shield, Info, AlertTriangle, X, Menu } from 'lucide-react';
 import Image from 'next/image';
 
 type Message = {
@@ -78,6 +78,7 @@ function ChatContent() {
   const [subscription, setSubscription] = useState<string>('free');
   const [reasoning, setReasoning] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   // Track how many human messages have been sent in the current conversation
   const [userMessageCount, setUserMessageCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -392,17 +393,27 @@ function ChatContent() {
         onSelect={handleSelectConversation}
         onNew={handleNewConversation}
         onDelete={handleDeleteConversation}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
       <main className="flex-1 flex flex-col relative overflow-hidden">
         {/* Header */}
-        <header className="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md z-10">
+        <header className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md z-10">
           <div className="flex items-center gap-3">
+             {/* Hamburger — only on mobile */}
+             <button
+               onClick={() => setSidebarOpen(true)}
+               aria-label="Open sidebar"
+               className="md:hidden p-2 -ml-1 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+             >
+               <Menu className="size-5" />
+             </button>
              <div className="hidden sm:flex size-8 rounded-lg bg-amber-500/10 border border-amber-500/20 items-center justify-center">
                 <MessageSquare className="size-4 text-amber-500" />
              </div>
-             <div>
-               <h1 className="text-sm font-bold text-gray-900 dark:text-white">
+             <div className="min-w-0">
+               <h1 className="text-sm font-bold text-gray-900 dark:text-white truncate max-w-[160px] sm:max-w-xs md:max-w-sm">
                  {activeId ? conversations.find(c => c.id === activeId)?.title : 'New Legal Consultation'}
                </h1>
                <p className="text-[10px] text-muted-foreground flex items-center gap-1">

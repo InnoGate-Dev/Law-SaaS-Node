@@ -181,7 +181,7 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
     name,
     email,
     passwordHash,
-    role: 'owner' // Default role, will be overridden if there's an invitation
+    role: 'user' // Default role, will be overridden if there's an invitation
   };
 
   console.log(`[AUTH:signUp] Inserting new user into DB...`);
@@ -265,7 +265,7 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
     }
 
     teamId = createdTeam.id;
-    userRole = 'owner';
+    userRole = 'user';
     console.log(`[AUTH:signUp] ✓ Team created: id=${teamId}, name="${createdTeam.name}"`);
 
     await logActivity(teamId, createdUser.id, ActivityType.CREATE_TEAM);

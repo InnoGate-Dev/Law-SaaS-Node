@@ -82,6 +82,7 @@ function ChatContent() {
   // Track how many human messages have been sent in the current conversation
   const [userMessageCount, setUserMessageCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const isPro = subscription === 'pro-individual' || subscription === 'pro-team';
   // Free plan: 10 messages per conversation
@@ -91,6 +92,35 @@ function ChatContent() {
 
   const showError = (msg: string) => setErrorMessage(msg);
   const dismissError = () => setErrorMessage(null);
+
+  const handleStop = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsStreaming(false);
+    setStatus(null);
+    setMessages((prev) => {
+      if (prev.length === 0) return prev;
+      const lastMsg = prev[prev.length - 1];
+      if (lastMsg && lastMsg.role === 'assistant') {
+        if (!lastMsg.content) {
+          return prev.map((msg) =>
+            msg.id === lastMsg.id
+              ? { ...msg, content: '🛑 *Generation stopped by user.*' }
+              : msg,
+          );
+        } else {
+          return prev.map((msg) =>
+            msg.id === lastMsg.id
+              ? { ...msg, content: `${msg.content}\n\n🛑 *[Stopped]*` }
+              : msg,
+          );
+        }
+      }
+      return prev;
+    });
+  };
 
   // Fetch agent JWT and persist subscription info to localStorage on mount
   useEffect(() => {
@@ -232,6 +262,12 @@ function ChatContent() {
   const handleSend = async (textOverride?: string) => {
     const text = textOverride || inputValue;
     if (!text.trim() || isStreaming) return;
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     
     const currentConversationId = activeId || crypto.randomUUID();
 
@@ -273,6 +309,7 @@ function ChatContent() {
           conversationId: activeId,
           reasoning,
         }),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -306,6 +343,8 @@ function ChatContent() {
       let lineBuffer = '';
 
       while (true) {
+        if (controller.signal.aborted) break;
+
         const { done, value } = await reader.read();
         if (done) break;
 
@@ -363,6 +402,10 @@ function ChatContent() {
         }
       }
     } catch (error: any) {
+      if (error.name === 'AbortError') {
+        console.log('Stream aborted by user.');
+        return;
+      }
       console.error('Chat error:', error);
       const errorText = error.message || 'Something went wrong. Please try again.';
 
@@ -380,6 +423,7 @@ function ChatContent() {
         ),
       );
     } finally {
+      abortControllerRef.current = null;
       setIsStreaming(false);
       setStatus(null);
     }
@@ -498,7 +542,7 @@ function ChatContent() {
             value={inputValue}
             onChange={setInputValue}
             onSend={() => handleSend()}
-            onStop={() => setIsStreaming(false)}
+            onStop={handleStop}
             isStreaming={isStreaming}
             subscription={subscription}
             reasoning={reasoning}

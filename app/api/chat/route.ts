@@ -318,12 +318,25 @@ export async function POST(request: NextRequest) {
       AGENT_FETCH_TIMEOUT_MS,
     );
 
+    const onReqAbort = () => {
+      logger.info("chat", "Client aborted request — cancelling agent stream", { requestId });
+      streamController.abort();
+      fetch(`${agentUrl}/api/chat/${resolvedConversationId}/stop`, { method: "POST" }).catch(() => {});
+    };
+
+    if (request.signal.aborted) {
+      onReqAbort();
+    } else {
+      request.signal.addEventListener("abort", onReqAbort);
+    }
+
     let agentStreamResponse: Response;
     try {
       agentStreamResponse = await fetch(streamUrl, {
         signal: streamController.signal,
       });
     } catch (err: unknown) {
+      request.signal.removeEventListener("abort", onReqAbort);
       clearTimeout(streamTimeout);
       const errMsg = err instanceof Error ? err.message : String(err);
       logger.error("chat", "Failed to connect to agent stream", {
@@ -340,6 +353,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!agentStreamResponse.ok || !agentStreamResponse.body) {
+      request.signal.removeEventListener("abort", onReqAbort);
       clearTimeout(streamTimeout);
       logger.error("chat", "Agent stream response not OK", {
         requestId,
@@ -378,6 +392,11 @@ export async function POST(request: NextRequest) {
         let lineBuffer = "";
         try {
           while (true) {
+            if (request.signal.aborted || streamController.signal.aborted) {
+              logger.info("chat", "Stream aborted by request or controller signal", { requestId });
+              break;
+            }
+
             const { done, value } = await reader.read();
             if (done) break;
 
@@ -430,7 +449,11 @@ export async function POST(request: NextRequest) {
             ),
           );
         } finally {
+          request.signal.removeEventListener("abort", onReqAbort);
           clearTimeout(streamTimeout);
+          try {
+            reader.cancel();
+          } catch {}
           controller.close();
           
           // Phase 2: Save assistant message to DB after stream finishes

@@ -1,7 +1,35 @@
+import type { Metadata } from 'next';
 import { checkoutAction, customerPortalAction } from "@/lib/payments/actions";
 import { getStripePrices, getStripeProducts } from "@/lib/payments/stripe";
 import { getTeamForUser } from "@/lib/db/queries";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
+
+export const metadata: Metadata = {
+  title: 'Pricing – Nithi AI Plans for Sri Lankan Legal Research',
+  description:
+    'Choose the right Nithi AI plan. Start free or upgrade to Pro Individual or Pro Team for advanced AI reasoning, deeper legal analysis, and priority support.',
+  alternates: {
+    canonical: 'https://nithiai.lk/pricing',
+  },
+  openGraph: {
+    title: 'Nithi AI Pricing – Plans for Legal Professionals in Sri Lanka',
+    description:
+      'Affordable plans for citizens, lawyers, and law firms. Access Sri Lankan statutes, case law, and AI-powered legal analysis.',
+    url: 'https://nithiai.lk/pricing',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Nithi AI Pricing – Sri Lankan Legal AI Plans',
+    description:
+      'Affordable plans for citizens, lawyers, and law firms. Access Sri Lankan statutes, case law, and AI-powered legal analysis.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
 
 type StripeProduct = Awaited<ReturnType<typeof getStripeProducts>>[number];
 type StripePrice = Awaited<ReturnType<typeof getStripePrices>>[number];

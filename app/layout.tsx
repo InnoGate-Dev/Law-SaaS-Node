@@ -4,9 +4,16 @@ import { Manrope } from 'next/font/google';
 import { getUser, getTeamForUser } from '@/lib/db/queries';
 import { SWRConfig } from 'swr';
 import { ThemeProvider } from '@/components/theme-provider';
+import { StructuredData } from '@/components/structured-data';
 
 export const metadata: Metadata = {
-  title: 'Nithi AI – Sri Lanka Legal AI',
+  // metadataBase is required so Next.js can resolve relative image URLs
+  // to absolute HTTPS URLs for OG/Twitter cards in production.
+  metadataBase: new URL('https://nithiai.lk'),
+  title: {
+    default: 'Nithi AI – Sri Lanka Legal AI',
+    template: '%s | Nithi AI',
+  },
   description: 'Your AI-powered assistant for Sri Lankan law. Get answers on statutes, case law, and legal procedures instantly.',
   keywords: [
     'Sri Lanka Law',
@@ -18,6 +25,20 @@ export const metadata: Metadata = {
     'AI Lawyer Sri Lanka',
   ],
   authors: [{ name: 'Nithi AI Team' }],
+  alternates: {
+    canonical: 'https://nithiai.lk',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'en_LK',
@@ -47,7 +68,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  maximumScale: 1
+  maximumScale: 1,
+  width: 'device-width',
+  initialScale: 1,
 };
 
 const manrope = Manrope({ subsets: ['latin'] });
@@ -67,6 +90,9 @@ export default async function RootLayout({
       className={manrope.className}
       suppressHydrationWarning
     >
+      <head>
+        <StructuredData />
+      </head>
       <body className="min-h-[100dvh] bg-background text-foreground">
         <ThemeProvider
           attribute="class"

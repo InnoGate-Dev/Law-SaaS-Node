@@ -36,7 +36,7 @@ const organizationSchema = {
     height: 800,
   },
   description:
-    'Nithi AI is Sri Lanka's AI-powered legal assistant — providing instant, cited answers on Sri Lankan statutes, case law, and legal procedures.',
+    "Nithi AI is Sri Lanka's AI-powered legal assistant — providing instant, cited answers on Sri Lankan statutes, case law, and legal procedures.",
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',

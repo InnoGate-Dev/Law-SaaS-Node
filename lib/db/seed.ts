@@ -1,8 +1,9 @@
-import { stripe } from '../payments/stripe';
+// import { stripe } from '../payments/stripe';
 import { db } from './drizzle';
 import { users, teams, teamMembers } from './schema';
 import { hashPassword } from '@/lib/auth/session';
 
+/* STRIPE DISABLED: Stripe product creation during seed commented out
 async function createStripeProducts() {
   console.log('Creating Stripe products and prices...');
 
@@ -52,6 +53,7 @@ async function createStripeProducts() {
 
   console.log('Stripe products and prices created successfully.');
 }
+*/
 
 async function seed() {
   const email = 'test@test.com';
@@ -84,7 +86,8 @@ async function seed() {
     role: 'owner',
   });
 
-  await createStripeProducts();
+  // STRIPE DISABLED:
+  // await createStripeProducts();
 }
 
 seed()

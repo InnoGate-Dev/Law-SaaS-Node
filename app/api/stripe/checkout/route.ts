@@ -1,12 +1,25 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+// ============================================================================
+// STRIPE / CHECKOUT ROUTE DISABLED
+// The Stripe payment gateway is currently not active.
+// Checkout callback handler is commented out.
+// ============================================================================
+
+export async function GET(request: NextRequest) {
+  // Gracefully redirect to /chat while Stripe is disabled
+  return NextResponse.redirect(new URL('/chat', request.url));
+}
+
+/*
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db/drizzle';
 import { users, teams, teamMembers } from '@/lib/db/schema';
 import { setSession } from '@/lib/auth/session';
-import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/payments/stripe';
 import Stripe from 'stripe';
 
-export async function GET(request: NextRequest) {
+async function originalGetHandler(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('session_id');
 
@@ -95,3 +108,4 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/error', request.url));
   }
 }
+*/

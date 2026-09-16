@@ -1,17 +1,25 @@
 import Stripe from 'stripe';
 import { redirect } from 'next/navigation';
 import { Team } from '@/lib/db/schema';
-import {
-  getTeamByStripeCustomerId,
-  getTeamMembers,
-  getUser,
-  updateTeamSubscription,
-  updateUserSubscription
-} from '@/lib/db/queries';
+// import {
+//   getTeamByStripeCustomerId,
+//   getTeamMembers,
+//   getUser,
+//   updateTeamSubscription,
+//   updateUserSubscription
+// } from '@/lib/db/queries';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-08-27.basil'
-});
+// ============================================================================
+// STRIPE / PAYMENT GATEWAY DISABLED
+// Stripe payment gateway is currently not active.
+// Active Stripe SDK initialization and API calls are safely stubbed/commented out.
+// ============================================================================
+
+export const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: '2025-08-27.basil'
+    })
+  : (null as unknown as Stripe);
 
 export async function createCheckoutSession({
   team,
@@ -20,6 +28,10 @@ export async function createCheckoutSession({
   team: Team | null;
   priceId: string;
 }) {
+  console.log('[Stripe:Disabled] createCheckoutSession called - payment gateway inactive');
+  redirect('/chat');
+
+  /*
   const user = await getUser();
 
   if (!team || !user) {
@@ -46,9 +58,14 @@ export async function createCheckoutSession({
   });
 
   redirect(session.url!);
+  */
 }
 
 export async function createCustomerPortalSession(team: Team) {
+  console.log('[Stripe:Disabled] createCustomerPortalSession called - payment gateway inactive');
+  return { url: `${process.env.BASE_URL || ''}/dashboard` };
+
+  /*
   if (!team.stripeCustomerId || !team.stripeProductId) {
     console.error('Missing Stripe customer or product ID for team:', team.id);
     redirect('/pricing');
@@ -115,11 +132,16 @@ export async function createCustomerPortalSession(team: Team) {
     return_url: `${process.env.BASE_URL}/dashboard`,
     configuration: configuration.id
   });
+  */
 }
 
 export async function handleSubscriptionChange(
   subscription: Stripe.Subscription
 ) {
+  console.log('[Stripe:Disabled] handleSubscriptionChange called - payment gateway inactive');
+  return;
+
+  /*
   const customerId = subscription.customer as string;
   const subscriptionId = subscription.id;
   const status = subscription.status;
@@ -175,9 +197,21 @@ export async function handleSubscriptionChange(
       members.map((member) => updateUserSubscription(member.userId, 'free'))
     );
   }
+  */
 }
 
 export async function getStripePrices() {
+  // Stripe disabled: return empty array
+  return [] as {
+    id: string;
+    productId: string;
+    unitAmount: number | null;
+    currency: string;
+    interval?: Stripe.Price.Recurring.Interval;
+    trialPeriodDays?: number | null;
+  }[];
+
+  /*
   const prices = await stripe.prices.list({
     expand: ['data.product'],
     active: true,
@@ -193,9 +227,19 @@ export async function getStripePrices() {
     interval: price.recurring?.interval,
     trialPeriodDays: price.recurring?.trial_period_days
   }));
+  */
 }
 
 export async function getStripeProducts() {
+  // Stripe disabled: return empty array
+  return [] as {
+    id: string;
+    name: string;
+    description: string | null;
+    defaultPriceId?: string;
+  }[];
+
+  /*
   const products = await stripe.products.list({
     active: true,
     expand: ['data.default_price']
@@ -210,4 +254,5 @@ export async function getStripeProducts() {
         ? product.default_price
         : product.default_price?.id
   }));
+  */
 }

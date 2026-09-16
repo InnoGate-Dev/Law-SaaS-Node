@@ -23,7 +23,7 @@ import {
 import { comparePasswords, hashPassword, setSession, createAgentToken, type SubscriptionType } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
-import { createCheckoutSession } from '@/lib/payments/stripe';
+// import { createCheckoutSession } from '@/lib/payments/stripe';
 import { getUser, getUserWithTeam, countTeamMembers, updateUserSubscription } from '@/lib/db/queries';
 import {
   validatedAction,
@@ -127,11 +127,13 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
 
   const redirectTo = formData.get('redirect') as string | null;
   console.log(`[AUTH:signIn] redirect param="${redirectTo ?? 'none'}", priceId="${formData.get('priceId') ?? 'none'}"`);
+  /* STRIPE DISABLED: Redirect to checkout commented out
   if (redirectTo === 'checkout') {
     const priceId = formData.get('priceId') as string;
     console.log(`[AUTH:signIn] → Redirecting to Stripe checkout for priceId="${priceId}"`);
     return createCheckoutSession({ team: foundTeam, priceId });
   }
+  */
 
   console.log(`[AUTH:signIn] ✓ Sign-in complete — redirecting to /chat`);
   redirect('/chat');
@@ -288,11 +290,13 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
 
   const redirectTo = formData.get('redirect') as string | null;
   console.log(`[AUTH:signUp] redirect param="${redirectTo ?? 'none'}", priceId="${formData.get('priceId') ?? 'none'}"`);
+  /* STRIPE DISABLED: Redirect to checkout commented out
   if (redirectTo === 'checkout') {
     const priceId = formData.get('priceId') as string;
     console.log(`[AUTH:signUp] → Redirecting to Stripe checkout for priceId="${priceId}"`);
     return createCheckoutSession({ team: createdTeam, priceId });
   }
+  */
 
   console.log(`[AUTH:signUp] ✓ Sign-up complete — redirecting to /chat?signup=true`);
   redirect('/chat?signup=true');

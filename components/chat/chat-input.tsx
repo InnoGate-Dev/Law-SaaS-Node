@@ -111,14 +111,16 @@ export function ChatInput({
             <span>
               You&apos;ve reached the{' '}
               <span className="font-bold">{messageLimit}-message</span> limit for
-              this conversation on the Free plan.{' '}
-              <a
+              this conversation on the Free plan.
+              {/* PRICING DISABLED:
+              {' '}<a
                 href="/pricing"
                 className="underline underline-offset-2 hover:text-amber-500 transition-colors"
               >
                 Upgrade to Pro
               </a>{' '}
               for unlimited messages and advanced features.
+              */}
             </span>
           </div>
         )}
@@ -134,16 +136,20 @@ export function ChatInput({
               <span className="capitalize">
                 {subscription === 'free' ? 'Free' : 'Pro'}
               </span>{' '}
-              plan.{' '}
+              plan.
+              {/* PRICING DISABLED:
               {subscription === 'free' && (
-                <a
-                  href="/pricing"
-                  className="underline underline-offset-2 hover:text-red-400 transition-colors"
-                >
-                  Upgrade to Pro
-                </a>
-              )}{' '}
-              for a higher limit.
+                <>
+                  {' '}<a
+                    href="/pricing"
+                    className="underline underline-offset-2 hover:text-red-400 transition-colors"
+                  >
+                    Upgrade to Pro
+                  </a>{' '}
+                  for a higher limit.
+                </>
+              )}
+              */}
             </span>
           </div>
         )}

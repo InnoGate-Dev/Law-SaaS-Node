@@ -9,7 +9,7 @@ import {
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
-import { customerPortalAction } from "@/lib/payments/actions";
+// import { customerPortalAction } from "@/lib/payments/actions";
 import { useActionState } from "react";
 import { TeamDataWithMembers, User } from "@/lib/db/schema";
 import { removeTeamMember, inviteTeamMember } from "@/app/(login)/actions";
@@ -60,6 +60,7 @@ function ManageSubscription() {
                     : "No active subscription"}
               </p>
             </div>
+            {/* STRIPE DISABLED: Stripe customer portal commented out
             {teamData?.stripeCustomerId && (
               <form action={customerPortalAction}>
                 <Button type="submit" variant="outline">
@@ -67,6 +68,7 @@ function ManageSubscription() {
                 </Button>
               </form>
             )}
+            */}
           </div>
         </div>
       </CardContent>

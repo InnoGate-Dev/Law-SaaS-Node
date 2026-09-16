@@ -64,7 +64,7 @@ const Faq1 = ({
       id: "faq-7",
       question: "How much does Nithi AI cost?",
       answer:
-        "Nithi AI offers a free Base plan with generous monthly usage. Upgraded plans (Pro Individual and Pro Team) unlock higher usage limits, priority processing, and team collaboration features. View our Pricing page for full details.",
+        "Nithi AI is currently free to use with generous monthly usage. Advanced plans with higher limits and team collaboration features will be introduced soon.",
     },
   ],
   className,

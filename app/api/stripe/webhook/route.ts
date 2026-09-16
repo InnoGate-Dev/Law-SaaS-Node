@@ -1,10 +1,25 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+// ============================================================================
+// STRIPE / WEBHOOK ROUTE DISABLED
+// The Stripe payment gateway is currently not active.
+// Webhook signature verification and handling are commented out.
+// ============================================================================
+
+export async function POST(request: NextRequest) {
+  return NextResponse.json(
+    { message: 'Stripe webhook is inactive' },
+    { status: 200 }
+  );
+}
+
+/*
 import Stripe from 'stripe';
 import { handleSubscriptionChange, stripe } from '@/lib/payments/stripe';
-import { NextRequest, NextResponse } from 'next/server';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
-export async function POST(request: NextRequest) {
+async function originalWebhookHandler(request: NextRequest) {
   const payload = await request.text();
   const signature = request.headers.get('stripe-signature') as string;
 
@@ -32,3 +47,4 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ received: true });
 }
+*/
